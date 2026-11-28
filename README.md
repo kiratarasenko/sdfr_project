@@ -11,7 +11,7 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr test.ppm
+./sdfr
 ```
 
-- `./sdfr test.ppm` — тестовый кадр 640x360 в `test.ppm`.
+- `./sdfr` — таблица расстояний в контрольных точках.

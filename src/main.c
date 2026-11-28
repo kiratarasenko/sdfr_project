@@ -1,49 +1,32 @@
 #include <stdio.h>
 
 #include "core/common.h"
-#include "core/timer.h"
-#include "mem/arena.h"
-#include "mem/mem_stats.h"
-#include "math/vec3.h"
-#include "gfx/framebuffer.h"
-#include "io/image.h"
+#include "sdf/sdf_prim.h"
 
-int main(int argc, char **argv)
+static float demo_scene(Vec3 p)
 {
-    const char *out = argc > 1 ? argv[1] : "out.ppm";
-    printf("sdfr %s — программный SDF-рендерер здания (CPU, C + NASM)\n", SDFR_VERSION);
+    float walls = sdf_box(p, v3(0, 3, 0), v3(4, 3, 2));
+    Vec3 q = p;
+    q.x = sdf_repeat(q.x, 2.0f, -1.0f, 1.0f);
+    float windows = sdf_box(q, v3(0, 3, 2), v3(0.5f, 0.7f, 0.3f));
+    float house = sdf_subtract(walls, windows);
+    float column = sdf_cyl_y(p, v3(6, 2, 0), 0.3f, 2.0f);
+    float ground = sdf_halfspace(p, v3(0, 1, 0), 0.0f);
+    return sdf_union(sdf_union(house, column), ground);
+}
 
-    Arena persistent, scratch;
-    if (!arena_init(&persistent, MIB(64), "persistent") || !arena_init(&scratch, MIB(16), "scratch"))
-        die("не удалось выделить арены");
+int main(void)
+{
+    printf("sdfr %s — проверка скалярных SDF-примитивов\n\n", SDFR_VERSION);
 
-    Framebuffer fb;
-    fb_init(&fb, &persistent, 640, 360);
-
-    double t0 = time_now();
-    Vec3 sky_top = v3(0.30f, 0.50f, 0.85f);
-    Vec3 sky_low = v3(0.85f, 0.88f, 0.92f);
-    Vec3 ground  = v3(0.35f, 0.40f, 0.30f);
-    for (int y = 0; y < fb.height; y++) {
-        float v = (float)y / (float)(fb.height - 1);
-        for (int x = 0; x < fb.width; x++) {
-            float u = (float)x / (float)(fb.width - 1);
-            Vec3 c = v < 0.6f ? v3_mix(sky_top, sky_low, v / 0.6f)
-                              : v3_mix(ground, v3_scale(ground, 0.5f), (v - 0.6f) / 0.4f);
-            float checker = (((int)(u * 16) + (int)(v * 9)) & 1) ? 1.0f : 0.92f;
-            fb_put(&fb, x, y, rgb_pack(v3_scale(c, checker)));
-        }
+    const Vec3 pts[] = {
+        { 0, 3, 10 }, { 0, 3, 2.1f }, { 0, 3, 1.9f }, { 1, 3, 1.9f },
+        { 6, 2, 1 }, { 20, 5, 0 }, { 0, 3, 0 },
+    };
+    printf("%8s %8s %8s | %10s\n", "x", "y", "z", "d");
+    for (size_t i = 0; i < ARRAY_LEN(pts); i++) {
+        Vec3 p = pts[i];
+        printf("%8.2f %8.2f %8.2f | %10.4f\n", p.x, p.y, p.z, demo_scene(p));
     }
-    double t1 = time_now();
-
-    if (!image_write_ppm(&fb, out, &scratch))
-        die("не удалось записать %s", out);
-
-    printf("тестовый кадр %dx%d заполнен за %.2f мс и записан в %s\n",
-           fb.width, fb.height, (t1 - t0) * 1e3, out);
-    printf("вызовов кучи: %zu\n", mem_heap_calls());
-
-    arena_destroy(&scratch);
-    arena_destroy(&persistent);
     return 0;
 }
