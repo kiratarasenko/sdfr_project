@@ -11,7 +11,9 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr
+./sdfr steps.ppm
+./sdfr depth.ppm depth
 ```
 
-- `./sdfr` — листинг SDF-программы и таблица расстояний с материалами.
+- `./sdfr steps.ppm` — тепловая карта числа шагов.
+- `./sdfr depth.ppm depth` — карта глубины.
