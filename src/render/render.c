@@ -1,9 +1,10 @@
 #include "render/render.h"
 #include "core/timer.h"
+#include "render/shade.h"
 
 void render_defaults(RenderSettings *s)
 {
-    s->view = VIEW_STEPS;
+    s->view = VIEW_SHADED;
     s->max_steps = 160;
     s->hit_eps = 0.0005f;
     s->max_dist = 200.0f;
@@ -31,6 +32,17 @@ static MarchResult march_scalar(const SdfProgram *prog, Vec3 ro, Vec3 rd, const 
     return r;
 }
 
+#define NORMAL_H 0.002f
+
+static Vec3 normal_scalar(const SdfProgram *prog, Vec3 p)
+{
+    static const Vec3 K[4] = { { 1, -1, -1 }, { -1, -1, 1 }, { -1, 1, -1 }, { 1, 1, 1 } };
+    Vec3 n = v3s(0.0f);
+    for (int i = 0; i < 4; i++)
+        n = v3_madd(n, K[i], sdf_eval(prog, v3_madd(p, K[i], NORMAL_H)));
+    return v3_norm(n);
+}
+
 static Vec3 heat(float x)
 {
     x = saturatef(x);
@@ -56,7 +68,17 @@ void render_frame(const SdfProgram *prog, const Camera *cam, const RenderSetting
             st.hits += m.hit;
 
             Vec3 c;
-            if (s->view == VIEW_DEPTH)
+            if (s->view == VIEW_SHADED) {
+                if (m.hit) {
+                    HitInfo h = { .hit = true, .t = m.t };
+                    h.pos = v3_madd(cam->pos, rd, m.t);
+                    h.n = normal_scalar(prog, h.pos);
+                    sdf_eval_mat(prog, h.pos, &h.mat);
+                    c = shade_hit(&h, rd);
+                } else {
+                    c = shade_sky(rd);
+                }
+            } else if (s->view == VIEW_DEPTH)
                 c = m.hit ? v3s(1.0f - saturatef(m.t / 60.0f)) : v3s(0.0f);
             else
                 c = heat((float)m.steps / (float)s->max_steps * 2.0f);

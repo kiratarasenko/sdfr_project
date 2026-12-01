@@ -1,7 +1,7 @@
 # sdfr
 
 Программный рендерер параметрической модели здания на C11 и NASM: raymarching
-по полям расстояний (SDF) на CPU. Версия 0.2.0, в разработке.
+по полям расстояний (SDF) на CPU. Версия 0.3.0, в разработке.
 
 ## Сборка и запуск
 
@@ -11,9 +11,7 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr steps.ppm
-./sdfr depth.ppm depth
+./sdfr scene.ppm
 ```
 
-- `./sdfr steps.ppm` — тепловая карта числа шагов.
-- `./sdfr depth.ppm depth` — карта глубины.
+- `./sdfr scene.ppm` — освещённое изображение тестовой сцены; второй аргумент: `shaded`, `steps`, `depth`.
