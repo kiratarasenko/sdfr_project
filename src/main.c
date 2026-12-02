@@ -9,28 +9,25 @@
 #include "render/render.h"
 #include "sdf/sdf_prog.h"
 #include "scene/material.h"
+#include "scene/scene.h"
 
-static void build_test_scene(SdfProgram *prog)
+static void build_test_scene(Scene *sc)
 {
-    sdf_emit_box(prog, MAT_WALL, v3(0, 3, 0), v3(4, 3, 2));
-    sdf_emit_op(prog, SDF_OP_PUSH_P);
-    sdf_emit_repeat(prog, AXIS_X, 2.0f, -1, 1);
-    sdf_emit_box(prog, MAT_FRAME, v3(0, 3, 2), v3(0.5f, 0.7f, 0.3f));
-    sdf_emit_op(prog, SDF_OP_POP_P);
-    sdf_emit_op(prog, SDF_OP_SUBTRACT);
-    sdf_emit_op(prog, SDF_OP_PUSH_P);
-    sdf_emit_repeat(prog, AXIS_X, 2.0f, -1, 1);
-    sdf_emit_box(prog, MAT_GLASS, v3(0, 3, 1.82f), v3(0.5f, 0.7f, 0.03f));
-    sdf_emit_op(prog, SDF_OP_POP_P);
-    sdf_emit_op(prog, SDF_OP_UNION);
-    sdf_emit_box(prog, MAT_ROOF, v3(0, 6.1f, 0), v3(4.3f, 0.15f, 2.3f));
-    sdf_emit_op(prog, SDF_OP_UNION);
-    sdf_emit_cyl_y(prog, MAT_COLUMN, v3(6, 2, 0), 0.3f, 2.0f);
-    sdf_emit_op(prog, SDF_OP_UNION);
-    sdf_emit_sphere(prog, MAT_BALCONY, v3(-6, 1.5f, 1), 1.5f);
-    sdf_emit_op(prog, SDF_OP_UNION);
-    sdf_emit_halfspace(prog, MAT_GROUND, v3(0, 1, 0), 0.0f);
-    sdf_emit_op(prog, SDF_OP_UNION);
+    SceneNode *root = sn_group(sc, NULL, SN_UNION);
+    sc->root = root;
+
+    SceneNode *house = sn_group(sc, root, SN_SUBTRACT);
+    sn_box(sc, house, MAT_WALL, v3(0, 3, 0), v3(4, 3, 2));
+    SceneNode *holes = sn_repeat(sc, house, AXIS_X, 2.0f, -1, 1);
+    sn_box(sc, holes, MAT_FRAME, v3(0, 3, 2), v3(0.5f, 0.7f, 0.3f));
+
+    SceneNode *glass = sn_repeat(sc, root, AXIS_X, 2.0f, -1, 1);
+    sn_box(sc, glass, MAT_GLASS, v3(0, 3, 1.82f), v3(0.5f, 0.7f, 0.03f));
+
+    sn_box(sc, root, MAT_ROOF, v3(0, 6.1f, 0), v3(4.3f, 0.15f, 2.3f));
+    sn_cyl_y(sc, root, MAT_COLUMN, v3(6, 2, 0), 0.3f, 2.0f);
+    sn_sphere(sc, root, MAT_BALCONY, v3(-6, 1.5f, 1), 1.5f);
+    sn_halfspace(sc, root, MAT_GROUND, v3(0, 1, 0), 0.0f);
 }
 
 int main(int argc, char **argv)
@@ -42,12 +39,22 @@ int main(int argc, char **argv)
     if (!arena_init(&persistent, MIB(64), "persistent") || !arena_init(&scratch, MIB(16), "scratch"))
         die("не удалось выделить арены");
 
+    Scene scene;
+    scene_init(&scene, &persistent, 4096);
     SdfProgram prog;
-    sdf_prog_init(&prog, &persistent, 256);
-    build_test_scene(&prog);
+    sdf_prog_init(&prog, &persistent, 1024);
     char err[256];
-    if (!sdf_prog_validate(&prog, err, sizeof(err)))
-        die("программа некорректна: %s", err);
+
+    for (int rebuild = 0; rebuild < 3; rebuild++) {
+        scene_clear(&scene);
+        build_test_scene(&scene);
+    }
+    if (!scene_compile(&scene, &prog, err, sizeof(err)))
+        die("не удалось скомпилировать сцену: %s", err);
+    printf("сцена: %zu узлов (пик пула %zu), программа: %u инструкций\n",
+           scene_count(scene.root), scene.nodes.peak, prog.count);
+    if (argc > 3)
+        sdf_prog_dump(&prog, stdout);
 
     Framebuffer fb;
     fb_init(&fb, &persistent, 640, 360);

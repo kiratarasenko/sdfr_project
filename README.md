@@ -11,7 +11,7 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr scene.ppm
+./sdfr scene.ppm shaded dump
 ```
 
-- `./sdfr scene.ppm` — освещённое изображение тестовой сцены; второй аргумент: `shaded`, `steps`, `depth`.
+- `./sdfr scene.ppm shaded dump` — изображение и листинг программы, скомпилированной из графа сцены.
