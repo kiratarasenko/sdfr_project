@@ -1,0 +1,23 @@
+#ifndef SDFR_BUILDING_H
+#define SDFR_BUILDING_H
+
+#include "scene/scene.h"
+
+typedef struct BuildingParams {
+    int      floors;
+    float    floor_h;
+    float    width;
+    float    depth;
+    int      win_front;
+    int      win_side;
+    float    win_w;
+    float    win_h;
+    bool     plinth;
+} BuildingParams;
+
+void        building_defaults(BuildingParams *bp);
+bool        building_validate(const BuildingParams *bp, char *err, size_t err_len);
+void        building_build(Scene *sc, const BuildingParams *bp);
+float       building_total_height(const BuildingParams *bp);
+
+#endif

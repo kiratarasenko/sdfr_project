@@ -11,7 +11,7 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr scene.ppm shaded dump
+./sdfr house.ppm 8
 ```
 
-- `./sdfr scene.ppm shaded dump` — изображение и листинг программы, скомпилированной из графа сцены.
+- `./sdfr house.ppm 8` — здание в 8 этажей; второй аргумент — этажность.
