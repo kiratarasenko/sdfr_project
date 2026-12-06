@@ -5,6 +5,10 @@
 
 #define RECESS      0.22f
 #define PLINTH_H    0.70f
+#define OVERHANG    0.40f
+#define ROOF_SHELL  0.25f
+#define DOOR_W      1.60f
+#define DOOR_H      2.50f
 
 void building_defaults(BuildingParams *bp)
 {
@@ -17,6 +21,19 @@ void building_defaults(BuildingParams *bp)
     bp->win_w = 1.3f;
     bp->win_h = 1.6f;
     bp->plinth = true;
+    bp->roof = ROOF_GABLE;
+    bp->roof_h = 3.5f;
+    bp->door = true;
+}
+
+const char *roof_name(RoofType r)
+{
+    switch (r) {
+    case ROOF_FLAT:  return "flat";
+    case ROOF_GABLE: return "gable";
+    case ROOF_HIP:   return "hip";
+    }
+    return "?";
 }
 
 bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
@@ -36,13 +53,15 @@ bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
     if (bp->win_side > 0)
         CHECK(bp->win_w <= bp->depth / (float)bp->win_side - 0.3f,
               "окна по торцу не помещаются: уменьшите их число или ширину");
+    CHECK(bp->roof_h >= 0.5f && bp->roof_h <= 20.0f, "высота крыши должна быть от 0.5 до 20 м");
 #undef CHECK
     return true;
 }
 
 float building_total_height(const BuildingParams *bp)
 {
-    return (float)bp->floors * bp->floor_h;
+    float h = (float)bp->floors * bp->floor_h;
+    return h + (bp->roof == ROOF_FLAT ? 2.1f : bp->roof_h);
 }
 
 static float window_center_y(const BuildingParams *bp)
@@ -96,6 +115,63 @@ static void add_window_details(Scene *sc, SceneNode *parent, const BuildingParam
     sn_box(sc, cell, MAT_TRIM, oriented(a, 0, -hh - 0.05f, 0.06f), oriented(a, hw + 0.08f, 0.05f, 0.10f));
 }
 
+static void add_door(Scene *sc, SceneNode *body, SceneNode *details, const BuildingParams *bp)
+{
+    if (!bp->door)
+        return;
+    float hz = bp->depth * 0.5f;
+    sn_box(sc, body, MAT_FRAME, v3(0, DOOR_H * 0.5f, hz), v3(DOOR_W * 0.5f, DOOR_H * 0.5f, 0.35f));
+    sn_box(sc, details, MAT_DOOR, v3(0, DOOR_H * 0.5f, hz - 0.30f), v3(DOOR_W * 0.5f, DOOR_H * 0.5f, 0.04f));
+    sn_box(sc, details, MAT_TRIM, v3(0, 0.08f, hz + 0.45f), v3(DOOR_W * 0.5f + 0.5f, 0.08f, 0.45f));
+}
+
+static void add_roof(Scene *sc, SceneNode *parent, const BuildingParams *bp)
+{
+    float H = (float)bp->floors * bp->floor_h;
+    float hw = bp->width * 0.5f, hd = bp->depth * 0.5f;
+    float rh = bp->roof_h;
+
+    if (bp->roof == ROOF_FLAT) {
+        SceneNode *parapet = sn_group(sc, parent, SN_SUBTRACT);
+        sn_box(sc, parapet, MAT_ROOF, v3(0, H + 0.45f, 0), v3(hw + 0.1f, 0.45f, hd + 0.1f));
+        sn_box(sc, parapet, MAT_ROOF, v3(0, H + 0.75f, 0), v3(hw - 0.2f, 0.45f, hd - 0.2f));
+        sn_box(sc, parent, MAT_WALL, v3(hw * 0.45f, H + 1.2f, -hd * 0.25f), v3(1.2f, 0.9f, 1.2f));
+        sn_box(sc, parent, MAT_ROOF, v3(hw * 0.45f, H + 2.15f, -hd * 0.25f), v3(1.35f, 0.08f, 1.35f));
+        return;
+    }
+
+    float ez = hd + OVERHANG, ex = hw + OVERHANG;
+    float slope = rh / ez;
+    Vec3 nz = v3_norm(v3(0, 1, slope));
+    float dz = v3_dot(nz, v3(0, H, ez));
+    Vec3 roof_c = v3(0, H + rh * 0.5f, 0);
+
+    if (bp->roof == ROOF_HIP) {
+        Vec3 nx = v3_norm(v3(slope, 1, 0));
+        float dx = v3_dot(nx, v3(ex, H, 0));
+        SceneNode *m = sn_mirror(sc, parent, AXIS_X);
+        m = sn_mirror(sc, m, AXIS_Z);
+        SceneNode *hip = sn_group(sc, m, SN_INTERSECT);
+        sn_box(sc, hip, MAT_ROOF, roof_c, v3(ex, rh * 0.5f, ez));
+        sn_halfspace(sc, hip, MAT_ROOF, nz, dz);
+        sn_halfspace(sc, hip, MAT_ROOF, nx, dx);
+        return;
+    }
+
+    SceneNode *m = sn_mirror(sc, parent, AXIS_Z);
+    SceneNode *shell = sn_group(sc, m, SN_SUBTRACT);
+    SceneNode *outer = sn_group(sc, shell, SN_INTERSECT);
+    sn_box(sc, outer, MAT_ROOF, roof_c, v3(ex, rh * 0.5f, ez));
+    sn_halfspace(sc, outer, MAT_ROOF, nz, dz);
+    SceneNode *inner = sn_group(sc, shell, SN_INTERSECT);
+    sn_box(sc, inner, MAT_ROOF, v3(0, H + rh * 0.5f - 0.5f, 0), v3(ex + 1.0f, rh * 0.5f + 0.5f, ez + 1.0f));
+    sn_halfspace(sc, inner, MAT_ROOF, nz, dz - ROOF_SHELL);
+    SceneNode *gable = sn_group(sc, m, SN_INTERSECT);
+    sn_box(sc, gable, MAT_WALL, roof_c, v3(hw, rh * 0.5f, hd));
+    sn_halfspace(sc, gable, MAT_WALL, nz, dz - ROOF_SHELL);
+}
+
+
 
 void building_build(Scene *sc, const BuildingParams *bp)
 {
@@ -119,7 +195,15 @@ void building_build(Scene *sc, const BuildingParams *bp)
     add_window_holes(sc, body, bp, side);
 
     SceneNode *details = sn_group(sc, building, SN_UNION);
-    add_window_details(sc, details, bp, front);
-    add_window_details(sc, details, bp, side);
+    SceneNode *windows = details;
+    if (bp->door) {
+        SceneNode *cut = sn_group(sc, details, SN_SUBTRACT);
+        windows = sn_group(sc, cut, SN_UNION);
+        sn_box(sc, cut, MAT_FRAME, v3(0, DOOR_H * 0.5f, hd), v3(DOOR_W * 0.5f + 0.1f, DOOR_H * 0.5f, 0.6f));
+    }
+    add_window_details(sc, windows, bp, front);
+    add_window_details(sc, windows, bp, side);
+    add_door(sc, body, details, bp);
+    add_roof(sc, details, bp);
     sn_halfspace(sc, root, MAT_GROUND, v3(0, 1, 0), 0.0f);
 }

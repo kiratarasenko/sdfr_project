@@ -3,6 +3,12 @@
 
 #include "scene/scene.h"
 
+typedef enum RoofType {
+    ROOF_FLAT = 0,
+    ROOF_GABLE,
+    ROOF_HIP,
+} RoofType;
+
 typedef struct BuildingParams {
     int      floors;
     float    floor_h;
@@ -13,11 +19,15 @@ typedef struct BuildingParams {
     float    win_w;
     float    win_h;
     bool     plinth;
+    RoofType roof;
+    float    roof_h;
+    bool     door;
 } BuildingParams;
 
 void        building_defaults(BuildingParams *bp);
 bool        building_validate(const BuildingParams *bp, char *err, size_t err_len);
 void        building_build(Scene *sc, const BuildingParams *bp);
 float       building_total_height(const BuildingParams *bp);
+const char *roof_name(RoofType r);
 
 #endif

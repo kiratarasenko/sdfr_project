@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "core/common.h"
 #include "mem/arena.h"
@@ -30,6 +31,14 @@ int main(int argc, char **argv)
     building_defaults(&bp);
     if (argc > 2)
         bp.floors = atoi(argv[2]);
+    if (argc > 3) {
+        if (strcmp(argv[3], "flat") == 0)
+            bp.roof = ROOF_FLAT;
+        else if (strcmp(argv[3], "hip") == 0)
+            bp.roof = ROOF_HIP;
+        else
+            bp.roof = ROOF_GABLE;
+    }
 
     char err[256];
     if (!building_validate(&bp, err, sizeof(err)))
@@ -56,8 +65,8 @@ int main(int argc, char **argv)
     if (!image_write_ppm(&fb, out, &scratch))
         die("не удалось записать %s", out);
 
-    printf("sdfr %s: здание %d эт., %zu узлов, %u инструкций; %dx%d за %.0f мс -> %s\n",
-           SDFR_VERSION, bp.floors, scene_count(scene.root), prog.count,
+    printf("sdfr %s: здание %d эт., крыша %s, %zu узлов, %u инструкций; %dx%d за %.0f мс -> %s\n",
+           SDFR_VERSION, bp.floors, roof_name(bp.roof), scene_count(scene.root), prog.count,
            fb.width, fb.height, st.seconds * 1e3, out);
 
     arena_destroy(&scratch);

@@ -11,7 +11,7 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr house.ppm 8
+./sdfr house.ppm 4 hip
 ```
 
-- `./sdfr house.ppm 8` — здание в 8 этажей; второй аргумент — этажность.
+- `./sdfr house.ppm 4 hip` — здание в 4 этажа с вальмовой крышей; третий аргумент — `flat`, `gable` или `hip`.
