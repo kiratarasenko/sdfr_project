@@ -9,6 +9,8 @@
 #define ROOF_SHELL  0.25f
 #define DOOR_W      1.60f
 #define DOOR_H      2.50f
+#define CANOPY_D    1.10f
+#define COLUMN_STEP 1.20f
 
 void building_defaults(BuildingParams *bp)
 {
@@ -24,6 +26,9 @@ void building_defaults(BuildingParams *bp)
     bp->roof = ROOF_GABLE;
     bp->roof_h = 3.5f;
     bp->door = true;
+    bp->balcony_every = 2;
+    bp->cornices = true;
+    bp->columns = 4;
 }
 
 const char *roof_name(RoofType r)
@@ -54,6 +59,8 @@ bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
         CHECK(bp->win_w <= bp->depth / (float)bp->win_side - 0.3f,
               "окна по торцу не помещаются: уменьшите их число или ширину");
     CHECK(bp->roof_h >= 0.5f && bp->roof_h <= 20.0f, "высота крыши должна быть от 0.5 до 20 м");
+    CHECK(bp->balcony_every >= 0, "шаг балконов не может быть отрицательным");
+    CHECK(bp->columns >= 0 && bp->columns <= 12, "колонн должно быть от 0 до 12");
 #undef CHECK
     return true;
 }
@@ -171,7 +178,52 @@ static void add_roof(Scene *sc, SceneNode *parent, const BuildingParams *bp)
     sn_halfspace(sc, gable, MAT_WALL, nz, dz - ROOF_SHELL);
 }
 
+static void add_cornices(Scene *sc, SceneNode *parent, const BuildingParams *bp)
+{
+    if (!bp->cornices)
+        return;
+    float hw = bp->width * 0.5f, hd = bp->depth * 0.5f;
+    float H = (float)bp->floors * bp->floor_h;
+    if (bp->floors >= 2) {
+        SceneNode *r = sn_repeat(sc, parent, AXIS_Y, bp->floor_h, 1, bp->floors - 1);
+        sn_box(sc, r, MAT_TRIM, v3(0, 0, 0), v3(hw + 0.10f, 0.07f, hd + 0.10f));
+    }
+    sn_box(sc, parent, MAT_TRIM, v3(0, H, 0), v3(hw + 0.25f, 0.15f, hd + 0.25f));
+}
 
+static void add_balconies(Scene *sc, SceneNode *parent, const BuildingParams *bp)
+{
+    int k = bp->balcony_every;
+    if (k <= 0 || bp->floors < 2 || bp->win_front <= 0)
+        return;
+    int count = (bp->floors - 2) / k + 1;
+    float step = bp->width / (float)bp->win_front;
+    float bw = minf(bp->win_w * 0.5f + 0.35f, step * 0.5f - 0.15f);
+    float first = -bp->width * 0.5f + step * 0.5f;
+
+    SceneNode *n = sn_translate(sc, parent, v3(first, bp->floor_h, bp->depth * 0.5f));
+    n = sn_repeat(sc, n, AXIS_Y, bp->floor_h * (float)k, 0, count - 1);
+    n = sn_repeat(sc, n, AXIS_X, step, 0, bp->win_front - 1);
+    SceneNode *tub = sn_group(sc, n, SN_SUBTRACT);
+    sn_box(sc, tub, MAT_BALCONY, v3(0, 0.55f, 0.6f), v3(bw, 0.55f, 0.6f));
+    sn_box(sc, tub, MAT_BALCONY, v3(0, 0.70f, 0.54f), v3(bw - 0.06f, 0.6f, 0.6f));
+}
+
+static void add_portico(Scene *sc, SceneNode *parent, const BuildingParams *bp)
+{
+    if (!bp->door || bp->columns <= 0)
+        return;
+    float hd = bp->depth * 0.5f;
+    float ch = DOOR_H + 0.35f;
+    float cw = (float)(bp->columns - 1) * COLUMN_STEP * 0.5f + 0.6f;
+    sn_box(sc, parent, MAT_TRIM, v3(0, ch, hd + CANOPY_D), v3(cw, 0.12f, CANOPY_D));
+
+    float col_h = (ch - 0.12f) * 0.5f;
+    float first = -(float)(bp->columns - 1) * COLUMN_STEP * 0.5f;
+    SceneNode *n = sn_translate(sc, parent, v3(first, col_h, hd + 2.0f * CANOPY_D - 0.3f));
+    n = sn_repeat(sc, n, AXIS_X, COLUMN_STEP, 0, bp->columns - 1);
+    sn_cyl_y(sc, n, MAT_COLUMN, v3(0, 0, 0), 0.16f, col_h);
+}
 
 void building_build(Scene *sc, const BuildingParams *bp)
 {
@@ -204,6 +256,12 @@ void building_build(Scene *sc, const BuildingParams *bp)
     add_window_details(sc, windows, bp, front);
     add_window_details(sc, windows, bp, side);
     add_door(sc, body, details, bp);
+    add_cornices(sc, details, bp);
+    add_balconies(sc, details, bp);
+    add_portico(sc, details, bp);
     add_roof(sc, details, bp);
+
+    if (bp->door)
+        sn_box(sc, root, MAT_PATH, v3(0, 0.02f, hd + 6.0f), v3(DOOR_W * 0.5f + 0.6f, 0.02f, 6.0f));
     sn_halfspace(sc, root, MAT_GROUND, v3(0, 1, 0), 0.0f);
 }

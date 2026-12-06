@@ -22,6 +22,9 @@ typedef struct BuildingParams {
     RoofType roof;
     float    roof_h;
     bool     door;
+    int      balcony_every;
+    bool     cornices;
+    int      columns;
 } BuildingParams;
 
 void        building_defaults(BuildingParams *bp);
