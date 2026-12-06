@@ -1,0 +1,36 @@
+#ifndef SDFR_ARGS_H
+#define SDFR_ARGS_H
+
+#include <stdio.h>
+
+#include "core/common.h"
+#include "render/render.h"
+#include "scene/building.h"
+
+typedef enum Command {
+    CMD_RENDER = 0,
+    CMD_HELP,
+    CMD_VERSION,
+} Command;
+
+typedef struct AppConfig {
+    Command        cmd;
+    const char    *output;
+    int            width;
+    int            height;
+    BuildingParams building;
+    RenderSettings render;
+    float          yaw;
+    float          pitch;
+    float          dist;
+    float          fov;
+    bool           dump_program;
+    bool           quiet;
+} AppConfig;
+
+void app_config_defaults(AppConfig *cfg);
+bool args_parse(AppConfig *cfg, int argc, char **argv, char *err, size_t err_len);
+bool args_apply(AppConfig *cfg, const char *name, const char *value, char *err, size_t err_len);
+void args_print_help(FILE *out);
+
+#endif

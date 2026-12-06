@@ -1,0 +1,45 @@
+#include "app/app.h"
+#include "scene/building.h"
+
+#define SCENE_MAX_NODES   4096
+#define PROGRAM_MAX_INSTR 4096
+
+void app_init(App *app, const AppConfig *cfg)
+{
+    app->cfg = *cfg;
+    if (!arena_init(&app->persistent, MIB(256), "persistent") || !arena_init(&app->frame, MIB(256), "frame"))
+        die("не удалось зарезервировать память под арены");
+    scene_init(&app->scene, &app->persistent, SCENE_MAX_NODES);
+    sdf_prog_init(&app->prog, &app->persistent, PROGRAM_MAX_INSTR);
+    fb_init(&app->fb, &app->persistent, cfg->width, cfg->height);
+}
+
+void app_destroy(App *app)
+{
+    arena_destroy(&app->frame);
+    arena_destroy(&app->persistent);
+}
+
+void app_build_scene(App *app)
+{
+    char err[256];
+    if (!building_validate(&app->cfg.building, err, sizeof(err)))
+        die("неверные параметры здания: %s", err);
+    scene_clear(&app->scene);
+    building_build(&app->scene, &app->cfg.building);
+    if (!scene_compile(&app->scene, &app->prog, err, sizeof(err)))
+        die("не удалось скомпилировать сцену: %s", err);
+}
+
+void app_camera(const App *app, Camera *cam, float yaw_deg)
+{
+    const BuildingParams *bp = &app->cfg.building;
+    float h = building_total_height(bp);
+    float aspect = (float)app->fb.width / (float)app->fb.height;
+    float dist = app->cfg.dist;
+    if (dist <= 0.0f) {
+        float r = 0.5f * sqrtf(bp->width * bp->width + bp->depth * bp->depth + h * h);
+        dist = r / sinf(radiansf(app->cfg.fov * 0.5f));
+    }
+    camera_orbit(cam, v3(0, h * 0.42f, 0), dist, yaw_deg, app->cfg.pitch, app->cfg.fov, aspect);
+}

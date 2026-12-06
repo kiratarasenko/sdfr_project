@@ -1,0 +1,275 @@
+#include "app/args.h"
+
+#include <errno.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef enum OptType {
+    OPT_INT,
+    OPT_FLOAT,
+    OPT_STR,
+    OPT_BOOL,
+    OPT_FLAG,
+    OPT_SIZE,
+    OPT_ROOF,
+    OPT_VIEW,
+} OptType;
+
+typedef struct OptDef {
+    const char *name;
+    char        short_name;
+    OptType     type;
+    size_t      offset;
+    const char *group;
+    const char *help;
+} OptDef;
+
+#define OFF(field) offsetof(AppConfig, field)
+
+static const OptDef OPTIONS[] = {
+    { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения (.ppm)" },
+    { "size",         's', OPT_SIZE,  OFF(width),                  "Вывод",  "размер кадра ШxВ, например 1280x720" },
+    { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth" },
+    { "dump-program",  0,  OPT_FLAG,  OFF(dump_program),           "Вывод",  "напечатать скомпилированную SDF-программу" },
+    { "quiet",        'q', OPT_FLAG,  OFF(quiet),                  "Вывод",  "минимум сообщений" },
+
+    { "floors",       'f', OPT_INT,   OFF(building.floors),        "Здание", "число этажей (1..60)" },
+    { "floor-height",  0,  OPT_FLOAT, OFF(building.floor_h),       "Здание", "высота этажа, м" },
+    { "house-width",   0,  OPT_FLOAT, OFF(building.width),         "Здание", "ширина фасада, м" },
+    { "house-depth",   0,  OPT_FLOAT, OFF(building.depth),         "Здание", "глубина здания, м" },
+    { "win-front",     0,  OPT_INT,   OFF(building.win_front),     "Здание", "окон на этаже по фасаду" },
+    { "win-side",      0,  OPT_INT,   OFF(building.win_side),      "Здание", "окон на этаже по торцу" },
+    { "win-width",     0,  OPT_FLOAT, OFF(building.win_w),         "Здание", "ширина окна, м" },
+    { "win-height",    0,  OPT_FLOAT, OFF(building.win_h),         "Здание", "высота окна, м" },
+    { "plinth",        0,  OPT_BOOL,  OFF(building.plinth),        "Здание", "цоколь (--no-plinth отключает)" },
+    { "roof",         'r', OPT_ROOF,  OFF(building.roof),          "Здание", "flat | gable | hip" },
+    { "roof-height",   0,  OPT_FLOAT, OFF(building.roof_h),        "Здание", "высота крыши, м" },
+    { "door",          0,  OPT_BOOL,  OFF(building.door),          "Здание", "вход с дверью (--no-door)" },
+    { "balconies",     0,  OPT_INT,   OFF(building.balcony_every), "Здание", "балконы через N этажей, 0 — нет" },
+    { "cornices",      0,  OPT_BOOL,  OFF(building.cornices),      "Здание", "межэтажные карнизы (--no-cornices)" },
+    { "columns",       0,  OPT_INT,   OFF(building.columns),       "Здание", "колонн у входа, 0 — без портика" },
+
+    { "yaw",           0,  OPT_FLOAT, OFF(yaw),                    "Камера", "азимут, градусы" },
+    { "pitch",         0,  OPT_FLOAT, OFF(pitch),                  "Камера", "наклон, градусы" },
+    { "dist",          0,  OPT_FLOAT, OFF(dist),                   "Камера", "дистанция, м (0 — автоматически)" },
+    { "fov",           0,  OPT_FLOAT, OFF(fov),                    "Камера", "угол обзора по вертикали, градусы" },
+
+    { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
+};
+
+void app_config_defaults(AppConfig *cfg)
+{
+    memset(cfg, 0, sizeof(*cfg));
+    cfg->cmd = CMD_RENDER;
+    cfg->output = "out.ppm";
+    cfg->width = 960;
+    cfg->height = 540;
+    building_defaults(&cfg->building);
+    render_defaults(&cfg->render);
+    cfg->yaw = 35.0f;
+    cfg->pitch = 12.0f;
+    cfg->dist = 0.0f;
+    cfg->fov = 45.0f;
+}
+
+static const OptDef *find_long(const char *name, size_t len)
+{
+    for (size_t i = 0; i < ARRAY_LEN(OPTIONS); i++)
+        if (strlen(OPTIONS[i].name) == len && strncmp(OPTIONS[i].name, name, len) == 0)
+            return &OPTIONS[i];
+    return NULL;
+}
+
+static const OptDef *find_short(char c)
+{
+    for (size_t i = 0; i < ARRAY_LEN(OPTIONS); i++)
+        if (OPTIONS[i].short_name == c)
+            return &OPTIONS[i];
+    return NULL;
+}
+
+static bool parse_bool(const char *v, bool *out)
+{
+    if (!strcmp(v, "1") || !strcmp(v, "yes") || !strcmp(v, "true") || !strcmp(v, "on") || !strcmp(v, "да")) {
+        *out = true;
+        return true;
+    }
+    if (!strcmp(v, "0") || !strcmp(v, "no") || !strcmp(v, "false") || !strcmp(v, "off") || !strcmp(v, "нет")) {
+        *out = false;
+        return true;
+    }
+    return false;
+}
+
+static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err, size_t err_len)
+{
+    void *field = (char *)cfg + o->offset;
+    char *end = NULL;
+    errno = 0;
+    switch (o->type) {
+    case OPT_INT: {
+        long x = strtol(v, &end, 10);
+        if (errno || end == v || *end)
+            goto bad;
+        *(int *)field = (int)x;
+        return true;
+    }
+    case OPT_FLOAT: {
+        float x = strtof(v, &end);
+        if (errno || end == v || *end)
+            goto bad;
+        *(float *)field = x;
+        return true;
+    }
+    case OPT_STR:
+        *(const char **)field = v;
+        return true;
+    case OPT_BOOL:
+    case OPT_FLAG:
+        if (!parse_bool(v, (bool *)field))
+            goto bad;
+        return true;
+    case OPT_SIZE: {
+        int w, h;
+        char tail;
+        if (sscanf(v, "%dx%d%c", &w, &h, &tail) != 2 || w < 8 || h < 8 || w > 8192 || h > 8192)
+            goto bad;
+        cfg->width = w;
+        cfg->height = h;
+        return true;
+    }
+    case OPT_ROOF:
+        if (!strcmp(v, "flat"))       *(RoofType *)field = ROOF_FLAT;
+        else if (!strcmp(v, "gable")) *(RoofType *)field = ROOF_GABLE;
+        else if (!strcmp(v, "hip"))   *(RoofType *)field = ROOF_HIP;
+        else goto bad;
+        return true;
+    case OPT_VIEW:
+        if (!strcmp(v, "shaded"))     *(RenderView *)field = VIEW_SHADED;
+        else if (!strcmp(v, "steps")) *(RenderView *)field = VIEW_STEPS;
+        else if (!strcmp(v, "depth")) *(RenderView *)field = VIEW_DEPTH;
+        else goto bad;
+        return true;
+    }
+bad:
+    snprintf(err, err_len, "некорректное значение '%s' для параметра --%s", v, o->name);
+    return false;
+}
+
+bool args_apply(AppConfig *cfg, const char *name, const char *value, char *err, size_t err_len)
+{
+    const OptDef *o = find_long(name, strlen(name));
+    if (!o) {
+        snprintf(err, err_len, "неизвестный параметр '%s'", name);
+        return false;
+    }
+    return set_value(cfg, o, value, err, err_len);
+}
+
+static bool parse_command(AppConfig *cfg, const char *s)
+{
+    static const struct { const char *name; Command cmd; } CMDS[] = {
+        { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
+    };
+    for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
+        if (!strcmp(s, CMDS[i].name)) {
+            cfg->cmd = CMDS[i].cmd;
+            return true;
+        }
+    return false;
+}
+
+bool args_parse(AppConfig *cfg, int argc, char **argv, char *err, size_t err_len)
+{
+    int i = 1;
+    if (i < argc && argv[i][0] != '-') {
+        if (!parse_command(cfg, argv[i])) {
+            snprintf(err, err_len, "неизвестная команда '%s' (см. sdfr help)", argv[i]);
+            return false;
+        }
+        i++;
+    }
+
+    for (; i < argc; i++) {
+        const char *arg = argv[i];
+        const OptDef *o = NULL;
+        const char *value = NULL;
+
+        if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) {
+            cfg->cmd = CMD_HELP;
+            return true;
+        }
+        if (arg[0] == '-' && arg[1] == '-') {
+            const char *name = arg + 2;
+            const char *eq = strchr(name, '=');
+            size_t len = eq ? (size_t)(eq - name) : strlen(name);
+            o = find_long(name, len);
+            if (!o && len > 3 && !strncmp(name, "no-", 3)) {
+                o = find_long(name + 3, len - 3);
+                if (o && o->type == OPT_BOOL && !eq) {
+                    *(bool *)((char *)cfg + o->offset) = false;
+                    continue;
+                }
+                o = NULL;
+            }
+            if (!o) {
+                snprintf(err, err_len, "неизвестный параметр '%.*s'", (int)(len + 2), arg);
+                return false;
+            }
+            if (eq)
+                value = eq + 1;
+        } else if (arg[0] == '-' && arg[1] && !arg[2]) {
+            o = find_short(arg[1]);
+            if (!o) {
+                snprintf(err, err_len, "неизвестный ключ '%s'", arg);
+                return false;
+            }
+        } else {
+            snprintf(err, err_len, "лишний аргумент '%s'", arg);
+            return false;
+        }
+
+        if (!value && (o->type == OPT_BOOL || o->type == OPT_FLAG))
+            value = "yes";
+        if (!value) {
+            if (i + 1 >= argc) {
+                snprintf(err, err_len, "параметру --%s нужно значение", o->name);
+                return false;
+            }
+            value = argv[++i];
+        }
+        if (!set_value(cfg, o, value, err, err_len))
+            return false;
+    }
+    return true;
+}
+
+void args_print_help(FILE *out)
+{
+    fprintf(out,
+            "sdfr %s — программный SDF-рендерер параметрического здания\n\n"
+            "Использование:\n"
+            "  sdfr [команда] [параметры]\n\n"
+            "Команды:\n"
+            "  render    отрисовать один кадр (по умолчанию)\n"
+            "  help      эта справка\n"
+            "  version   версия программы\n",
+            SDFR_VERSION);
+
+    const char *group = NULL;
+    for (size_t i = 0; i < ARRAY_LEN(OPTIONS); i++) {
+        const OptDef *o = &OPTIONS[i];
+        if (!group || strcmp(group, o->group)) {
+            group = o->group;
+            fprintf(out, "\n%s:\n", group);
+        }
+        char left[48];
+        if (o->short_name)
+            snprintf(left, sizeof(left), "-%c, --%s", o->short_name, o->name);
+        else
+            snprintf(left, sizeof(left), "    --%s", o->name);
+        fprintf(out, "  %-24s %s\n", left, o->help);
+    }
+    fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm\n");
+}

@@ -1,7 +1,7 @@
 # sdfr
 
 Программный рендерер параметрической модели здания на C11 и NASM: raymarching
-по полям расстояний (SDF) на CPU. Версия 0.3.0, в разработке.
+по полям расстояний (SDF) на CPU. Версия 0.4.0, в разработке.
 
 ## Сборка и запуск
 
@@ -11,7 +11,9 @@
 ```sh
 sudo apt install -y build-essential
 make
-./sdfr house.ppm 4 hip
+./sdfr help
+./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm
 ```
 
-- `./sdfr house.ppm 4 hip` — здание в 4 этажа с вальмовой крышей; третий аргумент — `flat`, `gable` или `hip`.
+- `./sdfr help` — список команд и параметров.
+- `./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm` — файл `house.ppm`.
