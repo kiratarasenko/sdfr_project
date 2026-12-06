@@ -32,6 +32,9 @@ int main(int argc, char **argv)
     case CMD_RENDER:
         rc = cmd_render(&app);
         break;
+    case CMD_CHECK:
+        rc = cmd_check(&app);
+        break;
     default:
         break;
     }

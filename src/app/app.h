@@ -23,5 +23,6 @@ void app_build_scene(App *app);
 void app_camera(const App *app, Camera *cam, float yaw_deg);
 
 int cmd_render(App *app);
+int cmd_check(App *app);
 
 #endif

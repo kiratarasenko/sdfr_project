@@ -1,0 +1,110 @@
+#include <stdio.h>
+
+#include "app/app.h"
+#include "core/rng.h"
+#include "math/vec3.h"
+#include "simd/simd.h"
+
+#define CHECK_ITERS 20000
+
+typedef struct CheckResult {
+    const char *name;
+    float       max_err;
+    float       tolerance;
+} CheckResult;
+
+static bool report(const CheckResult *r)
+{
+    bool ok = r->max_err <= r->tolerance;
+    printf("  %-28s макс. погрешность %.2e (допуск %.0e)  %s\n",
+           r->name, (double)r->max_err, (double)r->tolerance, ok ? "OK" : "ОШИБКА");
+    return ok;
+}
+
+static void fill(uint32_t *seed, Vec8x3 *v, float lo, float hi)
+{
+    for (int i = 0; i < SIMD_WIDTH; i++) {
+        v->x[i] = rng_float(seed, lo, hi);
+        v->y[i] = rng_float(seed, lo, hi);
+        v->z[i] = rng_float(seed, lo, hi);
+    }
+}
+
+static float err3(const Vec8x3 *v, int i, Vec3 ref)
+{
+    return maxf(fabsf(v->x[i] - ref.x), maxf(fabsf(v->y[i] - ref.y), fabsf(v->z[i] - ref.z)));
+}
+
+static bool check_vec8(void)
+{
+    uint32_t seed = 12345;
+    CheckResult ray = { "vec8_ray_points", 0, 1e-4f };
+    CheckResult nrm = { "vec8_normalize", 0, 1e-6f };
+    CheckResult madd = { "vec8_madd3", 0, 1e-4f };
+    CheckResult step = { "vec8_march_step", 0, 0.0f };
+
+    for (int it = 0; it < CHECK_ITERS; it++) {
+        Vec8x3 o, d, p, n, acc;
+        ALIGN32 float t[SIMD_WIDTH], dist[SIMD_WIDTH], t2[SIMD_WIDTH];
+        fill(&seed, &o, -50, 50);
+        fill(&seed, &d, -1, 1);
+        for (int i = 0; i < SIMD_WIDTH; i++) {
+            t[i] = rng_float(&seed, 0, 100);
+            dist[i] = rng_float(&seed, -0.01f, 5.0f);
+        }
+
+        vec8_ray_points(&o, &d, t, &p);
+        n = d;
+        vec8_normalize(&n);
+        acc = o;
+        float k[3] = { rng_float(&seed, -1, 1), rng_float(&seed, -1, 1), rng_float(&seed, -1, 1) };
+        vec8_madd3(&acc, k, dist);
+
+        uint32_t active = rng_next(&seed) & 0xFF, hit = 0;
+        for (int i = 0; i < SIMD_WIDTH; i++)
+            t2[i] = t[i];
+        uint32_t next = vec8_march_step(t2, dist, active, 0.01f, 101.0f, &hit);
+
+        for (int i = 0; i < SIMD_WIDTH; i++) {
+            Vec3 vo = v3(o.x[i], o.y[i], o.z[i]), vd = v3(d.x[i], d.y[i], d.z[i]);
+            ray.max_err = maxf(ray.max_err, err3(&p, i, v3_madd(vo, vd, t[i])));
+            nrm.max_err = maxf(nrm.max_err, err3(&n, i, v3_norm(vd)));
+            madd.max_err = maxf(madd.max_err, err3(&acc, i, v3_madd(vo, v3(k[0], k[1], k[2]), dist[i])));
+
+            uint32_t bit = 1u << i;
+            bool ref_hit = false, ref_active = false;
+            float ref_t = t[i];
+            if (active & bit) {
+                if (dist[i] < 0.01f * t[i]) {
+                    ref_hit = true;
+                } else {
+                    ref_t = t[i] + dist[i];
+                    ref_active = ref_t <= 101.0f;
+                }
+            }
+            bool bad = ref_hit != !!(hit & bit) || ref_active != !!(next & bit) || ref_t != t2[i];
+            if (bad)
+                step.max_err = 1.0f;
+        }
+    }
+
+    bool ok = true;
+    ok &= report(&ray);
+    ok &= report(&nrm);
+    ok &= report(&madd);
+    ok &= report(&step);
+    return ok;
+}
+
+int cmd_check(App *app)
+{
+    UNUSED(app);
+    printf("Самопроверка SIMD-модуля (AVX2+FMA) против скалярного C\n");
+    if (!simd_available()) {
+        printf("  процессор не поддерживает AVX2/FMA — проверка пропущена\n");
+        return 1;
+    }
+    bool ok = check_vec8();
+    printf("%s\n", ok ? "Все проверки пройдены." : "Есть расхождения!");
+    return ok ? 0 : 1;
+}

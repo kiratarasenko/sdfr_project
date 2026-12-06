@@ -11,6 +11,7 @@ typedef enum Command {
     CMD_RENDER = 0,
     CMD_HELP,
     CMD_VERSION,
+    CMD_CHECK,
 } Command;
 
 typedef struct AppConfig {

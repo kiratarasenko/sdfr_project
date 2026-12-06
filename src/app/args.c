@@ -171,6 +171,7 @@ static bool parse_command(AppConfig *cfg, const char *s)
 {
     static const struct { const char *name; Command cmd; } CMDS[] = {
         { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
+        { "check", CMD_CHECK },
     };
     for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
         if (!strcmp(s, CMDS[i].name)) {
@@ -253,6 +254,7 @@ void args_print_help(FILE *out)
             "  sdfr [команда] [параметры]\n\n"
             "Команды:\n"
             "  render    отрисовать один кадр (по умолчанию)\n"
+            "  check     самопроверка SIMD-модуля против скалярного C\n"
             "  help      эта справка\n"
             "  version   версия программы\n",
             SDFR_VERSION);

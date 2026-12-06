@@ -5,15 +5,17 @@
 
 ## Сборка и запуск
 
-Требуется x86-64 Linux или WSL 2.
+Требуется x86-64 Linux или WSL 2, процессор с AVX2 и FMA.
 Команды выполняются из корня репозитория.
 
 ```sh
-sudo apt install -y build-essential
+sudo apt install -y build-essential nasm
 make
 ./sdfr help
 ./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm
+./sdfr check
 ```
 
 - `./sdfr help` — список команд и параметров.
 - `./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm` — файл `house.ppm`.
+- `./sdfr check` — строки `OK` и итог `Все проверки пройдены.`.
