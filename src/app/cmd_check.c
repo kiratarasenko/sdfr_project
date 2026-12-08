@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "app/app.h"
+#include "scene/building.h"
 #include "core/rng.h"
 #include "math/vec3.h"
 #include "simd/simd.h"
@@ -154,6 +155,18 @@ int cmd_check(App *app)
     if (!sdf_prog_validate(&app->prog, err, sizeof(err)))
         die("тестовая программа некорректна: %s", err);
     ok &= check_program("sdf8_eval: примитивы", &app->prog, v3(-8, -1, -8), v3(8, 8, 8));
+
+    static const RoofType roofs[] = { ROOF_FLAT, ROOF_GABLE, ROOF_HIP };
+    for (size_t i = 0; i < ARRAY_LEN(roofs); i++) {
+        app->cfg.building.roof = roofs[i];
+        app_build_scene(app);
+        const BuildingParams *bp = &app->cfg.building;
+        float h = building_total_height(bp) + 2.0f;
+        Vec3 ext = v3(bp->width * 0.5f + 4.0f, h, bp->depth * 0.5f + 4.0f);
+        char name[64];
+        snprintf(name, sizeof(name), "sdf8_eval: здание (%s)", roof_name(roofs[i]));
+        ok &= check_program(name, &app->prog, v3(-ext.x, -1.0f, -ext.z), ext);
+    }
     printf("%s\n", ok ? "Все проверки пройдены." : "Есть расхождения!");
     return ok ? 0 : 1;
 }
