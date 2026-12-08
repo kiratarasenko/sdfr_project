@@ -13,11 +13,20 @@ typedef struct CheckResult {
     float       tolerance;
 } CheckResult;
 
+static int utf8_len(const char *s)
+{
+    int n = 0;
+    for (; *s; s++)
+        n += ((unsigned char)*s & 0xC0) != 0x80;
+    return n;
+}
+
 static bool report(const CheckResult *r)
 {
     bool ok = r->max_err <= r->tolerance;
-    printf("  %-28s макс. погрешность %.2e (допуск %.0e)  %s\n",
-           r->name, (double)r->max_err, (double)r->tolerance, ok ? "OK" : "ОШИБКА");
+    int pad = 28 - utf8_len(r->name);
+    printf("  %s%*s макс. погрешность %.2e (допуск %.0e)  %s\n",
+           r->name, pad > 0 ? pad : 0, "", (double)r->max_err, (double)r->tolerance, ok ? "OK" : "ОШИБКА");
     return ok;
 }
 
@@ -96,15 +105,55 @@ static bool check_vec8(void)
     return ok;
 }
 
+static bool check_program(const char *name, const SdfProgram *prog, Vec3 lo, Vec3 hi)
+{
+    uint32_t seed = 777;
+    CheckResult r = { name, 0, 1e-3f };
+    for (int it = 0; it < CHECK_ITERS; it++) {
+        Vec8x3 p;
+        ALIGN32 float d[SIMD_WIDTH];
+        for (int i = 0; i < SIMD_WIDTH; i++) {
+            p.x[i] = rng_float(&seed, lo.x, hi.x);
+            p.y[i] = rng_float(&seed, lo.y, hi.y);
+            p.z[i] = rng_float(&seed, lo.z, hi.z);
+        }
+        sdf8_eval(prog->code, prog->count, &p, d);
+        for (int i = 0; i < SIMD_WIDTH; i++) {
+            float ref = sdf_eval(prog, v3(p.x[i], p.y[i], p.z[i]));
+            r.max_err = maxf(r.max_err, fabsf(ref - d[i]));
+        }
+    }
+    return report(&r);
+}
+
+static void build_primitive_test(SdfProgram *prog)
+{
+    sdf_prog_clear(prog);
+    sdf_emit_box(prog, 1, v3(0, 2, 0), v3(3, 2, 1.5f));
+    sdf_emit_sphere(prog, 2, v3(2, 3, 1), 1.2f);
+    sdf_emit_op(prog, SDF_OP_SUBTRACT);
+    sdf_emit_box(prog, 3, v3(-1, 1, 0), v3(1, 3, 1));
+    sdf_emit_sphere(prog, 3, v3(-1, 2, 0), 1.6f);
+    sdf_emit_op(prog, SDF_OP_INTERSECT);
+    sdf_emit_op(prog, SDF_OP_UNION);
+    sdf_emit_halfspace(prog, 4, v3(0.1f, 1, 0.05f), 0.0f);
+    sdf_emit_op(prog, SDF_OP_UNION);
+}
+
 int cmd_check(App *app)
 {
-    UNUSED(app);
     printf("Самопроверка SIMD-модуля (AVX2+FMA) против скалярного C\n");
     if (!simd_available()) {
         printf("  процессор не поддерживает AVX2/FMA — проверка пропущена\n");
         return 1;
     }
     bool ok = check_vec8();
+
+    char err[256];
+    build_primitive_test(&app->prog);
+    if (!sdf_prog_validate(&app->prog, err, sizeof(err)))
+        die("тестовая программа некорректна: %s", err);
+    ok &= check_program("sdf8_eval: примитивы", &app->prog, v3(-8, -1, -8), v3(8, 8, 8));
     printf("%s\n", ok ? "Все проверки пройдены." : "Есть расхождения!");
     return ok ? 0 : 1;
 }
