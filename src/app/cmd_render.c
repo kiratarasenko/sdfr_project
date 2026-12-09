@@ -25,8 +25,8 @@ int cmd_render(App *app)
 
     if (!cfg->quiet) {
         printf("сцена: %zu узлов, %u инструкций SDF\n", scene_count(app->scene.root), app->prog.count);
-        printf("кадр %dx%d: %.1f мс, %.1f шагов на луч, обращений к куче в рендере: %zu\n",
-               app->fb.width, app->fb.height, st.seconds * 1e3,
+        printf("кадр %dx%d [%s]: %.1f мс, %.1f шагов на луч, обращений к куче в рендере: %zu\n",
+               app->fb.width, app->fb.height, render_mode_name(cfg->render.mode), st.seconds * 1e3,
                (double)st.steps / (double)st.rays, heap_in_render);
         printf("записано: %s\n", cfg->output);
     }

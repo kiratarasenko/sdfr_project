@@ -14,6 +14,7 @@ typedef enum OptType {
     OPT_SIZE,
     OPT_ROOF,
     OPT_VIEW,
+    OPT_MODE,
 } OptType;
 
 typedef struct OptDef {
@@ -55,6 +56,7 @@ static const OptDef OPTIONS[] = {
     { "dist",          0,  OPT_FLOAT, OFF(dist),                   "Камера", "дистанция, м (0 — автоматически)" },
     { "fov",           0,  OPT_FLOAT, OFF(fov),                    "Камера", "угол обзора по вертикали, градусы" },
 
+    { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр" },
     { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
 };
 
@@ -149,6 +151,11 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         if (!strcmp(v, "shaded"))     *(RenderView *)field = VIEW_SHADED;
         else if (!strcmp(v, "steps")) *(RenderView *)field = VIEW_STEPS;
         else if (!strcmp(v, "depth")) *(RenderView *)field = VIEW_DEPTH;
+        else goto bad;
+        return true;
+    case OPT_MODE:
+        if (!strcmp(v, "simd"))        *(RenderMode *)field = RENDER_SIMD;
+        else if (!strcmp(v, "scalar")) *(RenderMode *)field = RENDER_SCALAR;
         else goto bad;
         return true;
     }

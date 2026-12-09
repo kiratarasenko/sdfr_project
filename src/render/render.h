@@ -13,7 +13,13 @@ typedef enum RenderView {
     VIEW_DEPTH,
 } RenderView;
 
+typedef enum RenderMode {
+    RENDER_SCALAR = 0,
+    RENDER_SIMD,
+} RenderMode;
+
 typedef struct RenderSettings {
+    RenderMode mode;
     RenderView view;
     int        max_steps;
     float      hit_eps;
@@ -24,10 +30,12 @@ typedef struct RenderStats {
     uint64_t rays;
     uint64_t steps;
     uint64_t hits;
+    uint64_t evals;
     double   seconds;
 } RenderStats;
 
-void render_defaults(RenderSettings *s);
+void        render_defaults(RenderSettings *s);
+const char *render_mode_name(RenderMode m);
 void render_frame(const SdfProgram *prog, const Camera *cam, const RenderSettings *s,
                   Framebuffer *fb, Arena *scratch, RenderStats *stats);
 

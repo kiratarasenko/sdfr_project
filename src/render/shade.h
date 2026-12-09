@@ -10,6 +10,7 @@ typedef struct HitInfo {
     Vec3     pos;
     Vec3     n;
     uint32_t mat;
+    int      steps;
 } HitInfo;
 
 extern const Vec3 SUN_DIR;
