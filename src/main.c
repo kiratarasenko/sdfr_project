@@ -35,6 +35,9 @@ int main(int argc, char **argv)
     case CMD_CHECK:
         rc = cmd_check(&app);
         break;
+    case CMD_BENCH:
+        rc = cmd_bench(&app);
+        break;
     default:
         break;
     }

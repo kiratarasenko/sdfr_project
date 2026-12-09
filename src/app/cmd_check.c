@@ -3,6 +3,7 @@
 #include "app/app.h"
 #include "scene/building.h"
 #include "core/rng.h"
+#include "core/text.h"
 #include "math/vec3.h"
 #include "simd/simd.h"
 
@@ -14,20 +15,13 @@ typedef struct CheckResult {
     float       tolerance;
 } CheckResult;
 
-static int utf8_len(const char *s)
-{
-    int n = 0;
-    for (; *s; s++)
-        n += ((unsigned char)*s & 0xC0) != 0x80;
-    return n;
-}
-
 static bool report(const CheckResult *r)
 {
     bool ok = r->max_err <= r->tolerance;
-    int pad = 28 - utf8_len(r->name);
-    printf("  %s%*s макс. погрешность %.2e (допуск %.0e)  %s\n",
-           r->name, pad > 0 ? pad : 0, "", (double)r->max_err, (double)r->tolerance, ok ? "OK" : "ОШИБКА");
+    printf("  ");
+    fput_padded(stdout, r->name, 28);
+    printf(" макс. погрешность %.2e (допуск %.0e)  %s\n",
+           (double)r->max_err, (double)r->tolerance, ok ? "OK" : "ОШИБКА");
     return ok;
 }
 

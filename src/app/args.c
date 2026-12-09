@@ -58,6 +58,10 @@ static const OptDef OPTIONS[] = {
 
     { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр" },
     { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
+
+    { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима" },
+    { "csv",           0,  OPT_STR,   OFF(csv),                    "Бенчмарк", "дописать результаты в CSV-файл" },
+    { "save-images",   0,  OPT_FLAG,  OFF(save_images),            "Бенчмарк", "сохранить кадры C, ASM и карту разницы" },
 };
 
 void app_config_defaults(AppConfig *cfg)
@@ -73,6 +77,7 @@ void app_config_defaults(AppConfig *cfg)
     cfg->pitch = 12.0f;
     cfg->dist = 0.0f;
     cfg->fov = 45.0f;
+    cfg->runs = 5;
 }
 
 static const OptDef *find_long(const char *name, size_t len)
@@ -178,7 +183,7 @@ static bool parse_command(AppConfig *cfg, const char *s)
 {
     static const struct { const char *name; Command cmd; } CMDS[] = {
         { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
-        { "check", CMD_CHECK },
+        { "check", CMD_CHECK }, { "bench", CMD_BENCH },
     };
     for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
         if (!strcmp(s, CMDS[i].name)) {
@@ -197,6 +202,10 @@ bool args_parse(AppConfig *cfg, int argc, char **argv, char *err, size_t err_len
             return false;
         }
         i++;
+    }
+    if (cfg->cmd == CMD_BENCH) {
+        cfg->width = 640;
+        cfg->height = 360;
     }
 
     for (; i < argc; i++) {
@@ -261,6 +270,7 @@ void args_print_help(FILE *out)
             "  sdfr [команда] [параметры]\n\n"
             "Команды:\n"
             "  render    отрисовать один кадр (по умолчанию)\n"
+            "  bench     бенчмарк: C-скаляр против ASM-SIMD (по умолчанию 640x360)\n"
             "  check     самопроверка SIMD-модуля против скалярного C\n"
             "  help      эта справка\n"
             "  version   версия программы\n",
@@ -280,5 +290,6 @@ void args_print_help(FILE *out)
             snprintf(left, sizeof(left), "    --%s", o->name);
         fprintf(out, "  %-24s %s\n", left, o->help);
     }
-    fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm\n");
+    fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm\n"
+                 "  sdfr bench --runs 7 --csv bench.csv\n");
 }

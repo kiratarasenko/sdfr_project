@@ -14,8 +14,10 @@ make
 ./sdfr help
 ./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm
 ./sdfr check
+./sdfr bench
 ```
 
 - `./sdfr help` — список команд и параметров.
 - `./sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm` — файл `house.ppm`.
 - `./sdfr check` — строки `OK` и итог `Все проверки пройдены.`.
+- `./sdfr bench` — время C и ASM, ускорение, сверка кадров, 0 обращений к куче.

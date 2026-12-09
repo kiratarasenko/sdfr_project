@@ -12,6 +12,7 @@ typedef enum Command {
     CMD_HELP,
     CMD_VERSION,
     CMD_CHECK,
+    CMD_BENCH,
 } Command;
 
 typedef struct AppConfig {
@@ -27,6 +28,9 @@ typedef struct AppConfig {
     float          fov;
     bool           dump_program;
     bool           quiet;
+    int            runs;
+    const char    *csv;
+    bool           save_images;
 } AppConfig;
 
 void app_config_defaults(AppConfig *cfg);

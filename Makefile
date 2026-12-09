@@ -14,7 +14,7 @@ ASM     := $(wildcard asm/*.asm)
 OBJ     := $(patsubst %.c,$(BUILD)/%.o,$(SRC)) $(patsubst %.asm,$(BUILD)/%.o,$(ASM))
 DEP     := $(OBJ:.o=.d)
 
-.PHONY: all clean run check
+.PHONY: all clean run check bench
 
 all: $(TARGET)
 
@@ -34,6 +34,9 @@ run: $(TARGET)
 
 check: $(TARGET)
 	./$(TARGET) check
+
+bench: $(TARGET)
+	./$(TARGET) bench --runs 7 --csv bench.csv
 
 clean:
 	rm -rf $(BUILD) $(TARGET)
