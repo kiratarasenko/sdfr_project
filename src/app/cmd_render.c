@@ -8,6 +8,8 @@
 int cmd_render(App *app)
 {
     const AppConfig *cfg = &app->cfg;
+    if (!image_format_supported(cfg->output))
+        die("формат файла '%s' не поддерживается (png, bmp, ppm)", cfg->output);
     app_build_scene(app);
     if (cfg->dump_program)
         sdf_prog_dump(&app->prog, stdout);
@@ -20,7 +22,7 @@ int cmd_render(App *app)
     render_frame(&app->prog, &cam, &cfg->render, &app->fb, &app->frame, &st);
     size_t heap_in_render = mem_heap_calls() - heap_before;
 
-    if (!image_write_ppm(&app->fb, cfg->output, &app->frame))
+    if (!image_write(&app->fb, cfg->output, &app->frame))
         die("не удалось записать %s", cfg->output);
 
     if (!cfg->quiet) {

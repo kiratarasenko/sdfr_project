@@ -29,7 +29,7 @@ typedef struct OptDef {
 #define OFF(field) offsetof(AppConfig, field)
 
 static const OptDef OPTIONS[] = {
-    { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения (.ppm)" },
+    { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения: .png, .bmp или .ppm" },
     { "size",         's', OPT_SIZE,  OFF(width),                  "Вывод",  "размер кадра ШxВ, например 1280x720" },
     { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth" },
     { "dump-program",  0,  OPT_FLAG,  OFF(dump_program),           "Вывод",  "напечатать скомпилированную SDF-программу" },
@@ -69,7 +69,7 @@ void app_config_defaults(AppConfig *cfg)
 {
     memset(cfg, 0, sizeof(*cfg));
     cfg->cmd = CMD_RENDER;
-    cfg->output = "out.ppm";
+    cfg->output = "out.png";
     cfg->width = 960;
     cfg->height = 540;
     building_defaults(&cfg->building);
@@ -291,6 +291,6 @@ void args_print_help(FILE *out)
             snprintf(left, sizeof(left), "    --%s", o->name);
         fprintf(out, "  %-24s %s\n", left, o->help);
     }
-    fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.ppm\n"
+    fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.png\n"
                  "  sdfr bench --runs 7 --csv bench.csv\n");
 }

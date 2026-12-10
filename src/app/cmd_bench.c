@@ -250,10 +250,10 @@ int cmd_bench(App *app)
     printf("  пул узлов сцены: %zu из %zu\n", app->scene.nodes.peak, app->scene.nodes.capacity);
 
     if (cfg->save_images) {
-        image_write_ppm(&app->fb, "bench_scalar.ppm", &app->frame);
-        image_write_ppm(&fb_v, "bench_simd.ppm", &app->frame);
-        image_write_ppm(&fb_d, "bench_diff.ppm", &app->frame);
-        printf("\nизображения: bench_scalar.ppm, bench_simd.ppm, bench_diff.ppm (разница x16)\n");
+        image_write(&app->fb, "bench_scalar.png", &app->frame);
+        image_write(&fb_v, "bench_simd.png", &app->frame);
+        image_write(&fb_d, "bench_diff.png", &app->frame);
+        printf("\nизображения: bench_scalar.png, bench_simd.png, bench_diff.png (разница x16)\n");
     }
     if (cfg->csv) {
         append_csv(app, cpu, &m, &ts, &tv, &diff);
