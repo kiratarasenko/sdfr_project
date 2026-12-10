@@ -24,6 +24,10 @@ typedef struct RenderSettings {
     int        max_steps;
     float      hit_eps;
     float      max_dist;
+    bool       shadows;
+    bool       ao;
+    bool       fog;
+    int        aa;
 } RenderSettings;
 
 typedef struct RenderStats {

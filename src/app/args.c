@@ -58,6 +58,10 @@ static const OptDef OPTIONS[] = {
 
     { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр" },
     { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
+    { "shadows",       0,  OPT_BOOL,  OFF(render.shadows),         "Рендер", "мягкие тени (--no-shadows)" },
+    { "ao",            0,  OPT_BOOL,  OFF(render.ao),              "Рендер", "ambient occlusion (--no-ao)" },
+    { "fog",           0,  OPT_BOOL,  OFF(render.fog),             "Рендер", "воздушная перспектива (--no-fog)" },
+    { "aa",            0,  OPT_INT,   OFF(render.aa),              "Рендер", "сглаживание: N x N лучей на пиксель (1..4)" },
     { "bound",         0,  OPT_BOOL,  OFF(building.bound),         "Рендер", "ограничивающий объём здания (--no-bound)" },
 
     { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима" },

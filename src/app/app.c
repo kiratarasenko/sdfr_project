@@ -6,6 +6,8 @@
 
 void app_init(App *app, const AppConfig *cfg)
 {
+    if (cfg->render.aa < 1 || cfg->render.aa > 4)
+        die("сглаживание --aa должно быть от 1 до 4");
     app->cfg = *cfg;
     if (!arena_init(&app->persistent, MIB(256), "persistent") || !arena_init(&app->frame, MIB(256), "frame"))
         die("не удалось зарезервировать память под арены");

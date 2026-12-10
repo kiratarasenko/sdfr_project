@@ -5,7 +5,12 @@
 #include "render/shade.h"
 #include "simd/simd.h"
 
-#define NORMAL_H 0.002f
+#define NORMAL_H      0.002f
+#define SHADOW_STEPS  64
+#define SHADOW_START  0.03f
+#define SHADOW_MAX    60.0f
+#define SHADOW_K      12.0f
+#define AO_SAMPLES    5
 
 extern const float NORMAL_K[4][3];
 
