@@ -6,7 +6,7 @@
 static const char *const OP_NAMES[SDF_OP_COUNT] = {
     "BOX", "SPHERE", "CYL_Y", "HALFSPACE", "UNION", "INTERSECT", "SUBTRACT",
     "PUSH_P", "POP_P", "TRANSLATE", "MIRROR_X", "MIRROR_Y", "MIRROR_Z",
-    "REPEAT_X", "REPEAT_Y", "REPEAT_Z",
+    "REPEAT_X", "REPEAT_Y", "REPEAT_Z", "BOUND",
 };
 
 void sdf_prog_init(SdfProgram *prog, Arena *arena, uint32_t cap)
@@ -82,12 +82,37 @@ void sdf_emit_repeat(SdfProgram *prog, Axis axis, float spacing, int lo, int hi)
     in->a[0] = spacing; in->a[1] = (float)lo; in->a[2] = (float)hi;
 }
 
+uint32_t sdf_emit_bound(SdfProgram *prog, Vec3 c, Vec3 h)
+{
+    SdfInstr *in = sdf_emit(prog, SDF_OP_BOUND, 0);
+    in->a[0] = c.x; in->a[1] = c.y; in->a[2] = c.z;
+    in->a[3] = h.x; in->a[4] = h.y; in->a[5] = h.z;
+    return prog->count - 1;
+}
+
+void sdf_patch_bound(SdfProgram *prog, uint32_t bound_index)
+{
+    prog->code[bound_index].mat = prog->count - bound_index - 1;
+}
+
 bool sdf_prog_validate(SdfProgram *prog, char *err, size_t err_len)
 {
     int depth = 0, pdepth = 0, max_depth = 0, max_pdepth = 0;
+    struct { uint32_t end; int depth, pdepth; } bounds[SDF_MAX_BOUNDS];
+    int nb = 0;
     for (uint32_t i = 0; i < prog->count; i++) {
         const SdfInstr *in = &prog->code[i];
         switch (in->op) {
+        case SDF_OP_BOUND:
+            if (nb == SDF_MAX_BOUNDS || in->mat == 0 || i + in->mat >= prog->count) {
+                snprintf(err, err_len, "инструкция %u: некорректный блок BOUND", i);
+                return false;
+            }
+            bounds[nb].end = i + in->mat;
+            bounds[nb].depth = depth;
+            bounds[nb].pdepth = pdepth;
+            nb++;
+            break;
         case SDF_OP_BOX: case SDF_OP_SPHERE: case SDF_OP_CYL_Y: case SDF_OP_HALFSPACE:
             depth++;
             break;
@@ -122,6 +147,19 @@ bool sdf_prog_validate(SdfProgram *prog, char *err, size_t err_len)
         }
         if (depth > max_depth) max_depth = depth;
         if (pdepth > max_pdepth) max_pdepth = pdepth;
+        while (nb > 0 && bounds[nb - 1].end == i) {
+            nb--;
+            if (depth != bounds[nb].depth + 1 || pdepth != bounds[nb].pdepth) {
+                snprintf(err, err_len, "блок BOUND, заканчивающийся на %u, должен класть ровно одно значение", i);
+                return false;
+            }
+        }
+        if (depth + 1 > max_depth && nb > 0)
+            max_depth = depth + 1;
+    }
+    if (nb != 0) {
+        snprintf(err, err_len, "незакрытый блок BOUND");
+        return false;
     }
     if (depth != 1 || pdepth != 0) {
         snprintf(err, err_len, "в конце программы на стеке %d значений и %d точек (ожидалось 1 и 0)",
@@ -207,6 +245,16 @@ float eval_impl(const SdfProgram *prog, Vec3 p, bool want_mat, uint32_t *out_mat
         case SDF_OP_REPEAT_X: p.x = sdf_repeat(p.x, a[0], a[1], a[2]); break;
         case SDF_OP_REPEAT_Y: p.y = sdf_repeat(p.y, a[0], a[1], a[2]); break;
         case SDF_OP_REPEAT_Z: p.z = sdf_repeat(p.z, a[0], a[1], a[2]); break;
+        case SDF_OP_BOUND: {
+            float d = sdf_box(p, v3(a[0], a[1], a[2]), v3(a[3], a[4], a[5]));
+            if (d > SDF_BOUND_MARGIN) {
+                ds[sp] = d;
+                if (want_mat) ms[sp] = 0;
+                sp++;
+                in += in->mat;
+            }
+            break;
+        }
         default:
             break;
         }

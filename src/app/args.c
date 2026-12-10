@@ -58,6 +58,7 @@ static const OptDef OPTIONS[] = {
 
     { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр" },
     { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
+    { "bound",         0,  OPT_BOOL,  OFF(building.bound),         "Рендер", "ограничивающий объём здания (--no-bound)" },
 
     { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима" },
     { "csv",           0,  OPT_STR,   OFF(csv),                    "Бенчмарк", "дописать результаты в CSV-файл" },

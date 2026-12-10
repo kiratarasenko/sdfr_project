@@ -17,13 +17,14 @@ default rel
 %define DSTACK_BYTES  (32 * 32)
 %define PSTACK_BYTES  (8 * 96)
 
-%define OP_COUNT      16
+%define OP_COUNT      17
 
 section .rodata
 align 32
 abs_mask:     times 8 dd 0x7FFFFFFF
 sign_mask:    times 8 dd 0x80000000
 half:         dd 0.5
+bound_margin: dd 1.0
 
 section .text
 global sdf8_eval
@@ -244,6 +245,22 @@ sdf8_eval:
     REPEAT_AXIS ymm2
     NEXT
 
+; BOUND: если все 8 точек дальше bound_margin от ограничивающего
+; параллелепипеда, кладём это расстояние и пропускаем блок из a.mat инструкций.
+.op_bound:
+    BOX_DIST
+    vbroadcastss ymm7, [bound_margin]
+    vcmpps       ymm8, ymm6, ymm7, 14
+    vmovmskps    eax, ymm8
+    cmp          eax, 0xFF
+    jne          .bound_enter
+    PUSHD        ymm6
+    mov          eax, [rdi + 4]
+    shl          rax, 5
+    add          rdi, rax
+.bound_enter:
+    NEXT
+
 .done:
     vmovaps ymm3, [r8 - 32]
     vmovaps [rcx], ymm3
@@ -272,5 +289,6 @@ jump_table:
     dd sdf8_eval.op_repeat_x  - jump_table
     dd sdf8_eval.op_repeat_y  - jump_table
     dd sdf8_eval.op_repeat_z  - jump_table
+    dd sdf8_eval.op_bound     - jump_table
 
 section .note.GNU-stack noalloc noexec nowrite progbits

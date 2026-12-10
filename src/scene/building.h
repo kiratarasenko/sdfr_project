@@ -25,6 +25,7 @@ typedef struct BuildingParams {
     int      balcony_every;
     bool     cornices;
     int      columns;
+    bool     bound;
 } BuildingParams;
 
 void        building_defaults(BuildingParams *bp);

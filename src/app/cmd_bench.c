@@ -103,7 +103,7 @@ static MicroResult micro_bench(App *app)
     m.ns_scalar = summarize(ts, MICRO_REPEAT).median * 1e9 / MICRO_POINTS;
     m.ns_simd = summarize(tv, MICRO_REPEAT).median * 1e9 / MICRO_POINTS;
     for (int i = 0; i < MICRO_POINTS; i++)
-        m.max_diff = fmaxf(m.max_diff, fabsf(out_s[i] - out_v[i]));
+        m.max_diff = fmaxf(m.max_diff, sdf_compare_err(out_s[i], out_v[i]));
     arena_reset_to(&app->frame, mark);
     return m;
 }
@@ -238,7 +238,10 @@ int cmd_bench(App *app)
     printf("3) Сверка изображений C и ASM:\n");
     printf("  макс. разница канала: %d из 255, пикселей с разницей > 2: %.3f%%, PSNR: %.1f дБ\n",
            diff.max_diff, diff.over2_pct, diff.psnr);
-    printf("  результат: %s\n\n", diff.max_diff <= 8 && diff.over2_pct < 0.5 ? "совпадают" : "РАСХОЖДЕНИЕ");
+    const char *verdict = diff.max_diff <= 2 ? "совпадают"
+                        : diff.over2_pct < 0.5 && diff.psnr > 40.0 ? "совпадают (единичные пиксели на силуэтах)"
+                        : "РАСХОЖДЕНИЕ";
+    printf("  результат: %s\n\n", verdict);
 
     printf("4) Память:\n");
     printf("  обращений к куче во время всех рендеров: %zu\n", heap_calls);

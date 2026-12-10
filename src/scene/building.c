@@ -29,6 +29,7 @@ void building_defaults(BuildingParams *bp)
     bp->balcony_every = 2;
     bp->cornices = true;
     bp->columns = 4;
+    bp->bound = true;
 }
 
 const char *roof_name(RoofType r)
@@ -233,7 +234,10 @@ void building_build(Scene *sc, const BuildingParams *bp)
     SceneNode *root = sn_group(sc, NULL, SN_UNION);
     sc->root = root;
 
-    SceneNode *building = sn_group(sc, root, SN_UNION);
+    float top = building_total_height(bp) + 0.5f;
+    SceneNode *building = bp->bound
+        ? sn_bound(sc, root, v3(0, top * 0.5f - 0.25f, 0.0f), v3(hw + 0.8f, top * 0.5f + 0.25f, hd + 2.8f))
+        : sn_group(sc, root, SN_UNION);
 
     SceneNode *body = sn_group(sc, building, SN_SUBTRACT);
     SceneNode *mass = sn_group(sc, body, SN_UNION);

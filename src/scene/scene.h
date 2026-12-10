@@ -18,6 +18,7 @@ typedef enum SceneKind {
     SN_TRANSLATE,
     SN_MIRROR,
     SN_REPEAT,
+    SN_BOUND,
 } SceneKind;
 
 typedef struct SceneNode {
@@ -52,5 +53,6 @@ SceneNode *sn_group(Scene *sc, SceneNode *parent, SceneKind kind);
 SceneNode *sn_translate(Scene *sc, SceneNode *parent, Vec3 t);
 SceneNode *sn_mirror(Scene *sc, SceneNode *parent, Axis axis);
 SceneNode *sn_repeat(Scene *sc, SceneNode *parent, Axis axis, float spacing, int lo, int hi);
+SceneNode *sn_bound(Scene *sc, SceneNode *parent, Vec3 c, Vec3 h);
 
 #endif

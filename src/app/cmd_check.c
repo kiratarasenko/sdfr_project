@@ -115,7 +115,7 @@ static bool check_program(const char *name, const SdfProgram *prog, Vec3 lo, Vec
         sdf8_eval(prog->code, prog->count, &p, d);
         for (int i = 0; i < SIMD_WIDTH; i++) {
             float ref = sdf_eval(prog, v3(p.x[i], p.y[i], p.z[i]));
-            r.max_err = maxf(r.max_err, fabsf(ref - d[i]));
+            r.max_err = maxf(r.max_err, sdf_compare_err(ref, d[i]));
         }
     }
     return report(&r);

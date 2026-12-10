@@ -9,6 +9,8 @@
 
 #define SDF_MAX_DSTACK 32
 #define SDF_MAX_PSTACK 8
+#define SDF_MAX_BOUNDS 8
+#define SDF_BOUND_MARGIN 1.0f
 
 typedef enum SdfOp {
     SDF_OP_BOX = 0,
@@ -27,6 +29,7 @@ typedef enum SdfOp {
     SDF_OP_REPEAT_X,
     SDF_OP_REPEAT_Y,
     SDF_OP_REPEAT_Z,
+    SDF_OP_BOUND,
     SDF_OP_COUNT
 } SdfOp;
 
@@ -60,12 +63,22 @@ void sdf_emit_op(SdfProgram *prog, SdfOp op);
 void sdf_emit_translate(SdfProgram *prog, Vec3 t);
 void sdf_emit_mirror(SdfProgram *prog, Axis axis);
 void sdf_emit_repeat(SdfProgram *prog, Axis axis, float spacing, int lo, int hi);
+uint32_t sdf_emit_bound(SdfProgram *prog, Vec3 c, Vec3 h);
+void sdf_patch_bound(SdfProgram *prog, uint32_t bound_index);
 
 bool  sdf_prog_validate(SdfProgram *prog, char *err, size_t err_len);
 float sdf_eval(const SdfProgram *prog, Vec3 p);
 float sdf_eval_mat(const SdfProgram *prog, Vec3 p, uint32_t *mat);
 
 const char *sdf_op_name(uint32_t op);
+
+static inline float sdf_compare_err(float a, float b)
+{
+    if (a > SDF_BOUND_MARGIN && b > SDF_BOUND_MARGIN)
+        return 0.0f;
+    float d = a - b;
+    return d < 0.0f ? -d : d;
+}
 void        sdf_prog_dump(const SdfProgram *prog, FILE *out);
 
 #endif

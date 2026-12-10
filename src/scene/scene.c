@@ -131,6 +131,18 @@ static int compile_node(SdfProgram *prog, const SceneNode *n, bool pushed)
             sdf_emit_op(prog, SDF_OP_POP_P);
         return produced;
     }
+    case SN_BOUND: {
+        if (!n->first)
+            return 0;
+        uint32_t idx = sdf_emit_bound(prog, v3(a[0], a[1], a[2]), v3(a[3], a[4], a[5]));
+        int produced = compile_union_list(prog, n->first);
+        if (!produced) {
+            prog->count = idx;
+            return 0;
+        }
+        sdf_patch_bound(prog, idx);
+        return 1;
+    }
     }
     return 0;
 }
@@ -205,5 +217,13 @@ SceneNode *sn_repeat(Scene *sc, SceneNode *parent, Axis axis, float spacing, int
     n->a[0] = spacing;
     n->lo = lo;
     n->hi = hi;
+    return n;
+}
+
+SceneNode *sn_bound(Scene *sc, SceneNode *parent, Vec3 c, Vec3 h)
+{
+    SceneNode *n = leaf(sc, parent, SN_BOUND, 0);
+    n->a[0] = c.x; n->a[1] = c.y; n->a[2] = c.z;
+    n->a[3] = h.x; n->a[4] = h.y; n->a[5] = h.z;
     return n;
 }
