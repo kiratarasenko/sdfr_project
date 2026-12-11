@@ -10,9 +10,11 @@ typedef struct Arena {
     size_t      peak;
     size_t      allocs;
     const char *name;
+    bool        external;
 } Arena;
 
 bool   arena_init(Arena *a, size_t cap, const char *name);
+void   arena_init_buffer(Arena *a, void *buf, size_t cap, const char *name);
 void   arena_destroy(Arena *a);
 void  *arena_alloc(Arena *a, size_t size, size_t align);
 void  *arena_alloc_zero(Arena *a, size_t size, size_t align);

@@ -17,9 +17,18 @@ bool arena_init(Arena *a, size_t cap, const char *name)
     return true;
 }
 
+void arena_init_buffer(Arena *a, void *buf, size_t cap, const char *name)
+{
+    memset(a, 0, sizeof(*a));
+    a->base = buf;
+    a->cap = cap;
+    a->name = name;
+    a->external = true;
+}
+
 void arena_destroy(Arena *a)
 {
-    if (a->base)
+    if (a->base && !a->external)
         munmap(a->base, a->cap);
     memset(a, 0, sizeof(*a));
 }

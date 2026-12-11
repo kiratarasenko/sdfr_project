@@ -1,4 +1,5 @@
 #include "app/args.h"
+#include "app/config.h"
 
 #include <errno.h>
 #include <stddef.h>
@@ -15,6 +16,8 @@ typedef enum OptType {
     OPT_ROOF,
     OPT_VIEW,
     OPT_MODE,
+    OPT_CONFIG,
+    OPT_PRESET,
 } OptType;
 
 typedef struct OptDef {
@@ -29,6 +32,9 @@ typedef struct OptDef {
 #define OFF(field) offsetof(AppConfig, field)
 
 static const OptDef OPTIONS[] = {
+    { "preset",       'p', OPT_PRESET, 0,                          "Конфигурация", "загрузить пресет presets/<имя>.cfg" },
+    { "config",       'c', OPT_CONFIG, 0,                          "Конфигурация", "загрузить параметры из файла ключ = значение" },
+
     { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения: .png, .bmp или .ppm" },
     { "size",         's', OPT_SIZE,  OFF(width),                  "Вывод",  "размер кадра ШxВ, например 1280x720" },
     { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth" },
@@ -163,6 +169,10 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         else if (!strcmp(v, "depth")) *(RenderView *)field = VIEW_DEPTH;
         else goto bad;
         return true;
+    case OPT_CONFIG:
+        return config_load(cfg, v, err, err_len);
+    case OPT_PRESET:
+        return config_load_preset(cfg, v, err, err_len);
     case OPT_MODE:
         if (!strcmp(v, "simd"))        *(RenderMode *)field = RENDER_SIMD;
         else if (!strcmp(v, "scalar")) *(RenderMode *)field = RENDER_SCALAR;
@@ -188,7 +198,7 @@ static bool parse_command(AppConfig *cfg, const char *s)
 {
     static const struct { const char *name; Command cmd; } CMDS[] = {
         { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
-        { "check", CMD_CHECK }, { "bench", CMD_BENCH },
+        { "check", CMD_CHECK }, { "bench", CMD_BENCH }, { "presets", CMD_PRESETS },
     };
     for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
         if (!strcmp(s, CMDS[i].name)) {
@@ -276,6 +286,7 @@ void args_print_help(FILE *out)
             "Команды:\n"
             "  render    отрисовать один кадр (по умолчанию)\n"
             "  bench     бенчмарк: C-скаляр против ASM-SIMD (по умолчанию 640x360)\n"
+            "  presets   список готовых пресетов зданий\n"
             "  check     самопроверка SIMD-модуля против скалярного C\n"
             "  help      эта справка\n"
             "  version   версия программы\n",
@@ -296,5 +307,8 @@ void args_print_help(FILE *out)
         fprintf(out, "  %-24s %s\n", left, o->help);
     }
     fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.png\n"
-                 "  sdfr bench --runs 7 --csv bench.csv\n");
+                 "  sdfr render --preset stalinka --yaw -20 -o stalinka.png\n"
+                 "  sdfr bench --runs 7 --csv bench.csv\n"
+                 "\nПараметры применяются слева направо: то, что указано после --preset/--config,\n"
+                 "переопределяет значения из файла.\n");
 }

@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "app/args.h"
+#include "app/config.h"
 
 int main(int argc, char **argv)
 {
@@ -20,6 +21,9 @@ int main(int argc, char **argv)
         return 0;
     case CMD_VERSION:
         printf("sdfr %s\n", SDFR_VERSION);
+        return 0;
+    case CMD_PRESETS:
+        config_list_presets(stdout);
         return 0;
     default:
         break;
