@@ -14,6 +14,8 @@ void render_defaults(RenderSettings *s)
     s->ao = true;
     s->fog = true;
     s->aa = 1;
+    s->progress = NULL;
+    s->progress_user = NULL;
 }
 
 const char *render_mode_name(RenderMode m)
@@ -44,7 +46,8 @@ static Vec3 pixel_color(const HitInfo *h, Vec3 rd, const RenderSettings *s)
 }
 
 static void render_pass(const SdfProgram *prog, const Camera *cam, const RenderSettings *s,
-                        int width, int height, float jx, float jy, Vec3 *accum, RenderStats *st)
+                        int width, int height, float jx, float jy, Vec3 *accum, RenderStats *st,
+                        int pass, int passes)
 {
     float inv_w = 1.0f / (float)width, inv_h = 1.0f / (float)height;
 
@@ -76,6 +79,8 @@ static void render_pass(const SdfProgram *prog, const Camera *cam, const RenderS
                 row[x0 + i] = v3_add(row[x0 + i], pixel_color(&hits[i], dirs[i], s));
             st->rays += (uint64_t)n;
         }
+        if (s->progress && (y & 7) == 7)
+            s->progress(s->progress_user, pass * height + y + 1, passes * height);
     }
 }
 
@@ -96,7 +101,7 @@ void render_frame(const SdfProgram *prog, const Camera *cam, const RenderSetting
         for (int sx = 0; sx < aa; sx++) {
             float jx = ((float)sx + 0.5f) / (float)aa - 0.5f;
             float jy = ((float)sy + 0.5f) / (float)aa - 0.5f;
-            render_pass(prog, cam, s, fb->width, fb->height, jx, jy, accum, &st);
+            render_pass(prog, cam, s, fb->width, fb->height, jx, jy, accum, &st, sy * aa + sx, aa * aa);
         }
 
     float inv = 1.0f / (float)(aa * aa);

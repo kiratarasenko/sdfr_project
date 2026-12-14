@@ -40,6 +40,7 @@ static const OptDef OPTIONS[] = {
     { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth" },
     { "dump-program",  0,  OPT_FLAG,  OFF(dump_program),           "Вывод",  "напечатать скомпилированную SDF-программу" },
     { "quiet",        'q', OPT_FLAG,  OFF(quiet),                  "Вывод",  "минимум сообщений" },
+    { "no-color",      0,  OPT_FLAG,  OFF(no_color),               "Вывод",  "без цветного вывода (также переменная NO_COLOR)" },
 
     { "floors",       'f', OPT_INT,   OFF(building.floors),        "Здание", "число этажей (1..60)" },
     { "floor-height",  0,  OPT_FLOAT, OFF(building.floor_h),       "Здание", "высота этажа, м" },

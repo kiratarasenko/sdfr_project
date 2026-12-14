@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "app/app.h"
+#include "app/console.h"
 #include "core/rng.h"
 #include "core/text.h"
 #include "core/timer.h"
@@ -201,14 +202,14 @@ int cmd_bench(App *app)
     char cpu[128];
     cpu_name(cpu, sizeof(cpu));
 
-    printf("Бенчмарк: C-скаляр против ASM-SIMD\n");
+    con_banner("бенчмарк: C-скаляр против ASM-SIMD");
     printf("  процессор:   %s\n", cpu);
     printf("  кадр:        %dx%d, прогонов: %d\n", app->fb.width, app->fb.height, cfg->runs);
     printf("  сцена:       %d эт., крыша %s, %u инструкций SDF\n\n",
            cfg->building.floors, roof_name(cfg->building.roof), app->prog.count);
 
     MicroResult m = micro_bench(app);
-    printf("1) Вычисление поля расстояний (%d случайных точек):\n", MICRO_POINTS);
+    printf("%s1) Вычисление поля расстояний (%d случайных точек):%s\n", con_bold(), MICRO_POINTS, con_reset());
     printf("  C-скаляр:    %8.1f нс/точка\n", m.ns_scalar);
     printf("  ASM-SIMD:    %8.1f нс/точка\n", m.ns_simd);
     printf("  ускорение:   %8.2fx, макс. расхождение %.2e\n\n", m.ns_scalar / m.ns_simd, (double)m.max_diff);
@@ -219,7 +220,7 @@ int cmd_bench(App *app)
     Camera cam;
     app_camera(app, &cam, cfg->yaw);
 
-    printf("2) Полный кадр:\n");
+    printf("%s2) Полный кадр:%s\n", con_bold(), con_reset());
     size_t heap_before = mem_heap_calls();
     RenderStats ss, sv;
     Timing ts = bench_mode(app, RENDER_SCALAR, &app->fb, &cam, &ss);
@@ -230,12 +231,12 @@ int cmd_bench(App *app)
     printf("  режим           мин, мс    медиана    среднее   Млучей/с\n");
     printf("  C-скаляр     %10.1f %10.1f %10.1f %10.2f\n", ts.min * 1e3, ts.median * 1e3, ts.mean * 1e3, mrays_s);
     printf("  ASM-SIMD     %10.1f %10.1f %10.1f %10.2f\n", tv.min * 1e3, tv.median * 1e3, tv.mean * 1e3, mrays_v);
-    printf("  ускорение кадра (по медиане): %.2fx\n", ts.median / tv.median);
+    printf("  ускорение кадра (по медиане): %s%.2fx%s\n", con_green(), ts.median / tv.median, con_reset());
     printf("  вычислений SDF на кадр: %.2f млн, шагов на луч: %.1f\n\n",
            (double)sv.evals * 1e-6, (double)sv.steps / (double)sv.rays);
 
     ImageDiff diff = compare_images(&app->fb, &fb_v, &fb_d);
-    printf("3) Сверка изображений C и ASM:\n");
+    printf("%s3) Сверка изображений C и ASM:%s\n", con_bold(), con_reset());
     printf("  макс. разница канала: %d из 255, пикселей с разницей > 2: %.3f%%, PSNR: %.1f дБ\n",
            diff.max_diff, diff.over2_pct, diff.psnr);
     const char *verdict = diff.max_diff <= 2 ? "совпадают"
@@ -247,7 +248,7 @@ int cmd_bench(App *app)
                "  поэтому тени и силуэты чуть отличаются; с --no-bound кадры совпадают почти точно\n");
     printf("\n");
 
-    printf("4) Память:\n");
+    printf("%s4) Память:%s\n", con_bold(), con_reset());
     printf("  обращений к куче во время всех рендеров: %zu\n", heap_calls);
     printf("  арена persistent: пик %.2f МиБ, арена frame: пик %.2f МиБ\n",
            (double)app->persistent.peak / (1 << 20), (double)app->frame.peak / (1 << 20));

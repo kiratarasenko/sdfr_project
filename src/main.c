@@ -3,6 +3,7 @@
 #include "app/app.h"
 #include "app/args.h"
 #include "app/config.h"
+#include "app/console.h"
 
 int main(int argc, char **argv)
 {
@@ -14,6 +15,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "sdfr: %s\n", err);
         return 2;
     }
+
+    console_init(!cfg.no_color, cfg.quiet);
 
     switch (cfg.cmd) {
     case CMD_HELP:

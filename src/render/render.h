@@ -18,6 +18,8 @@ typedef enum RenderMode {
     RENDER_SIMD,
 } RenderMode;
 
+typedef void (*RenderProgressFn)(void *user, int done, int total);
+
 typedef struct RenderSettings {
     RenderMode mode;
     RenderView view;
@@ -28,6 +30,8 @@ typedef struct RenderSettings {
     bool       ao;
     bool       fog;
     int        aa;
+    RenderProgressFn progress;
+    void            *progress_user;
 } RenderSettings;
 
 typedef struct RenderStats {

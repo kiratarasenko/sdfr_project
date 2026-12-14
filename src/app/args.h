@@ -29,6 +29,7 @@ typedef struct AppConfig {
     float          fov;
     bool           dump_program;
     bool           quiet;
+    bool           no_color;
     int            runs;
     const char    *csv;
     bool           save_images;
