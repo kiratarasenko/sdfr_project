@@ -48,6 +48,9 @@ int main(int argc, char **argv)
     case CMD_ANIM:
         rc = cmd_anim(&app);
         break;
+    case CMD_VIEW:
+        rc = cmd_view(&app);
+        break;
     default:
         break;
     }

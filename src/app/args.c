@@ -213,7 +213,7 @@ static bool parse_command(AppConfig *cfg, const char *s)
     static const struct { const char *name; Command cmd; } CMDS[] = {
         { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
         { "check", CMD_CHECK }, { "bench", CMD_BENCH }, { "presets", CMD_PRESETS },
-        { "anim", CMD_ANIM },
+        { "anim", CMD_ANIM }, { "view", CMD_VIEW },
     };
     for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
         if (!strcmp(s, CMDS[i].name)) {
@@ -302,6 +302,7 @@ void args_print_help(FILE *out)
             "  sdfr [команда] [параметры]\n\n"
             "Команды:\n"
             "  render    отрисовать один кадр (по умолчанию)\n"
+            "  view      интерактивное окно SDL2 (сборка make SDL=1)\n"
             "  anim      серия кадров для видео (облёт или рост здания)\n"
             "  bench     бенчмарк: C-скаляр против ASM-SIMD (по умолчанию 640x360)\n"
             "  presets   список готовых пресетов зданий\n"

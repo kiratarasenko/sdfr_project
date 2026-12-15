@@ -33,19 +33,23 @@ void app_build_scene(App *app)
         die("не удалось скомпилировать сцену: %s", err);
 }
 
-void app_camera(const App *app, Camera *cam, float yaw_deg)
+float app_auto_dist(const App *app)
 {
     const BuildingParams *bp = &app->cfg.building;
     float h = building_total_height(bp);
     float aspect = (float)app->fb.width / (float)app->fb.height;
-    float dist = app->cfg.dist;
-    if (dist <= 0.0f) {
-        float half_v = radiansf(app->cfg.fov * 0.5f);
-        float half_h = atanf(tanf(half_v) * aspect);
-        float r = 0.5f * sqrtf(bp->width * bp->width + bp->depth * bp->depth + h * h);
-        float min_side = minf(bp->width, bp->depth);
-        float rv = 0.5f * sqrtf(h * h + min_side * min_side);
-        dist = 1.25f * maxf(r / sinf(half_h), rv / sinf(half_v));
-    }
+    float half_v = radiansf(app->cfg.fov * 0.5f);
+    float half_h = atanf(tanf(half_v) * aspect);
+    float r = 0.5f * sqrtf(bp->width * bp->width + bp->depth * bp->depth + h * h);
+    float min_side = minf(bp->width, bp->depth);
+    float rv = 0.5f * sqrtf(h * h + min_side * min_side);
+    return 1.25f * maxf(r / sinf(half_h), rv / sinf(half_v));
+}
+
+void app_camera(const App *app, Camera *cam, float yaw_deg)
+{
+    float h = building_total_height(&app->cfg.building);
+    float aspect = (float)app->fb.width / (float)app->fb.height;
+    float dist = app->cfg.dist > 0.0f ? app->cfg.dist : app_auto_dist(app);
     camera_orbit(cam, v3(0, h * 0.45f, 0), dist, yaw_deg, app->cfg.pitch, app->cfg.fov, aspect);
 }

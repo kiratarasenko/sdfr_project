@@ -6,6 +6,11 @@ NASMFLAGS := -f elf64 -g -F dwarf
 LDLIBS  := -lm
 LDFLAGS += -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc
 
+ifeq ($(SDL),1)
+CFLAGS  += -DHAVE_SDL $(shell sdl2-config --cflags)
+LDLIBS  += $(shell sdl2-config --libs)
+endif
+
 TARGET  := sdfr
 BUILD   := build
 

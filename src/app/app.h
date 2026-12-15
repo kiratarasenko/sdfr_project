@@ -20,11 +20,13 @@ typedef struct App {
 void app_init(App *app, const AppConfig *cfg);
 void app_destroy(App *app);
 void app_build_scene(App *app);
-void app_camera(const App *app, Camera *cam, float yaw_deg);
+float app_auto_dist(const App *app);
+void  app_camera(const App *app, Camera *cam, float yaw_deg);
 
 int cmd_render(App *app);
 int cmd_check(App *app);
 int cmd_bench(App *app);
 int cmd_anim(App *app);
+int cmd_view(App *app);
 
 #endif

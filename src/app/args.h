@@ -15,6 +15,7 @@ typedef enum Command {
     CMD_BENCH,
     CMD_PRESETS,
     CMD_ANIM,
+    CMD_VIEW,
 } Command;
 
 typedef enum AnimMode {
