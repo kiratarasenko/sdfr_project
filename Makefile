@@ -14,7 +14,7 @@ ASM     := $(wildcard asm/*.asm)
 OBJ     := $(patsubst %.c,$(BUILD)/%.o,$(SRC)) $(patsubst %.asm,$(BUILD)/%.o,$(ASM))
 DEP     := $(OBJ:.o=.d)
 
-.PHONY: all clean run check bench
+.PHONY: all clean run check bench video
 
 all: $(TARGET)
 
@@ -37,6 +37,10 @@ check: $(TARGET)
 
 bench: $(TARGET)
 	./$(TARGET) bench --runs 7 --csv bench.csv
+
+video: $(TARGET)
+	./$(TARGET) anim --anim grow --frames 150 -s 1280x720 -o frames/frame_%04d.png
+	ffmpeg -y -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p demo.mp4
 
 clean:
 	rm -rf $(BUILD) $(TARGET)

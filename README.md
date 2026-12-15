@@ -16,6 +16,7 @@ make
 ./sdfr check
 ./sdfr bench
 ./sdfr presets
+./sdfr anim --frames 30
 ```
 
 - `./sdfr help` — список команд и параметров.
@@ -23,3 +24,4 @@ make
 - `./sdfr check` — строки `OK` и итог `Все проверки пройдены.`.
 - `./sdfr bench` — время C и ASM, ускорение, сверка кадров, 0 обращений к куче.
 - `./sdfr presets` — список пресетов.
+- `./sdfr anim --frames 30` — кадры в каталоге `frames/`.

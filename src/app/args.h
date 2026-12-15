@@ -14,7 +14,13 @@ typedef enum Command {
     CMD_CHECK,
     CMD_BENCH,
     CMD_PRESETS,
+    CMD_ANIM,
 } Command;
+
+typedef enum AnimMode {
+    ANIM_ORBIT = 0,
+    ANIM_GROW,
+} AnimMode;
 
 typedef struct AppConfig {
     Command        cmd;
@@ -33,6 +39,9 @@ typedef struct AppConfig {
     int            runs;
     const char    *csv;
     bool           save_images;
+    int            frames;
+    AnimMode       anim;
+    int            fps;
 } AppConfig;
 
 void app_config_defaults(AppConfig *cfg);

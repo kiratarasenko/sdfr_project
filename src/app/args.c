@@ -18,6 +18,7 @@ typedef enum OptType {
     OPT_MODE,
     OPT_CONFIG,
     OPT_PRESET,
+    OPT_ANIM,
 } OptType;
 
 typedef struct OptDef {
@@ -74,6 +75,10 @@ static const OptDef OPTIONS[] = {
     { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима" },
     { "csv",           0,  OPT_STR,   OFF(csv),                    "Бенчмарк", "дописать результаты в CSV-файл" },
     { "save-images",   0,  OPT_FLAG,  OFF(save_images),            "Бенчмарк", "сохранить кадры C, ASM и карту разницы" },
+
+    { "frames",        0,  OPT_INT,   OFF(frames),                 "Анимация", "число кадров" },
+    { "anim",          0,  OPT_ANIM,  OFF(anim),                   "Анимация", "orbit — облёт, grow — рост по этажам с облётом" },
+    { "fps",           0,  OPT_INT,   OFF(fps),                    "Анимация", "частота кадров для подсказки ffmpeg" },
 };
 
 void app_config_defaults(AppConfig *cfg)
@@ -90,6 +95,9 @@ void app_config_defaults(AppConfig *cfg)
     cfg->dist = 0.0f;
     cfg->fov = 45.0f;
     cfg->runs = 5;
+    cfg->frames = 120;
+    cfg->anim = ANIM_ORBIT;
+    cfg->fps = 30;
 }
 
 static const OptDef *find_long(const char *name, size_t len)
@@ -170,6 +178,11 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         else if (!strcmp(v, "depth")) *(RenderView *)field = VIEW_DEPTH;
         else goto bad;
         return true;
+    case OPT_ANIM:
+        if (!strcmp(v, "orbit"))      *(AnimMode *)field = ANIM_ORBIT;
+        else if (!strcmp(v, "grow"))  *(AnimMode *)field = ANIM_GROW;
+        else goto bad;
+        return true;
     case OPT_CONFIG:
         return config_load(cfg, v, err, err_len);
     case OPT_PRESET:
@@ -200,6 +213,7 @@ static bool parse_command(AppConfig *cfg, const char *s)
     static const struct { const char *name; Command cmd; } CMDS[] = {
         { "render", CMD_RENDER }, { "help", CMD_HELP }, { "version", CMD_VERSION },
         { "check", CMD_CHECK }, { "bench", CMD_BENCH }, { "presets", CMD_PRESETS },
+        { "anim", CMD_ANIM },
     };
     for (size_t i = 0; i < ARRAY_LEN(CMDS); i++)
         if (!strcmp(s, CMDS[i].name)) {
@@ -219,10 +233,12 @@ bool args_parse(AppConfig *cfg, int argc, char **argv, char *err, size_t err_len
         }
         i++;
     }
-    if (cfg->cmd == CMD_BENCH) {
+    if (cfg->cmd == CMD_BENCH || cfg->cmd == CMD_ANIM) {
         cfg->width = 640;
         cfg->height = 360;
     }
+    if (cfg->cmd == CMD_ANIM)
+        cfg->output = "frames/frame_%04d.png";
 
     for (; i < argc; i++) {
         const char *arg = argv[i];
@@ -286,6 +302,7 @@ void args_print_help(FILE *out)
             "  sdfr [команда] [параметры]\n\n"
             "Команды:\n"
             "  render    отрисовать один кадр (по умолчанию)\n"
+            "  anim      серия кадров для видео (облёт или рост здания)\n"
             "  bench     бенчмарк: C-скаляр против ASM-SIMD (по умолчанию 640x360)\n"
             "  presets   список готовых пресетов зданий\n"
             "  check     самопроверка SIMD-модуля против скалярного C\n"
@@ -310,6 +327,7 @@ void args_print_help(FILE *out)
     fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.png\n"
                  "  sdfr render --preset stalinka --yaw -20 -o stalinka.png\n"
                  "  sdfr bench --runs 7 --csv bench.csv\n"
+                 "  sdfr anim --preset tower --anim grow --frames 90 -s 1280x720\n"
                  "\nПараметры применяются слева направо: то, что указано после --preset/--config,\n"
                  "переопределяет значения из файла.\n");
 }

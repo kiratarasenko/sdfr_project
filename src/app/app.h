@@ -25,5 +25,6 @@ void app_camera(const App *app, Camera *cam, float yaw_deg);
 int cmd_render(App *app);
 int cmd_check(App *app);
 int cmd_bench(App *app);
+int cmd_anim(App *app);
 
 #endif

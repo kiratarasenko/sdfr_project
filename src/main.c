@@ -45,6 +45,9 @@ int main(int argc, char **argv)
     case CMD_BENCH:
         rc = cmd_bench(&app);
         break;
+    case CMD_ANIM:
+        rc = cmd_anim(&app);
+        break;
     default:
         break;
     }
