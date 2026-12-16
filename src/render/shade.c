@@ -98,9 +98,9 @@ Vec3 shade_hit(const HitInfo *h, Vec3 rd)
     return c;
 }
 
-Vec3 shade_fog(Vec3 c, Vec3 rd, float t)
+Vec3 shade_fog(Vec3 c, Vec3 rd, float t, float density)
 {
-    float f = 1.0f - expf(-t * 0.0025f);
+    float f = 1.0f - expf(-t * density);
     Vec3 horizon = shade_sky(v3_norm(v3(rd.x, 0.02f, rd.z)));
     return v3_mix(c, horizon, f);
 }

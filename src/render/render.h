@@ -29,6 +29,7 @@ typedef struct RenderSettings {
     bool       shadows;
     bool       ao;
     bool       fog;
+    float      fog_density;
     int        aa;
     RenderProgressFn progress;
     void            *progress_user;

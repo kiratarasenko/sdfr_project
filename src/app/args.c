@@ -28,57 +28,63 @@ typedef struct OptDef {
     size_t      offset;
     const char *group;
     const char *help;
+    double      min;
+    double      max;
 } OptDef;
 
 #define OFF(field) offsetof(AppConfig, field)
 
+#define SIZE_MIN   16
+#define SIZE_MAX_W 3840
+#define SIZE_MAX_H 2160
+
 static const OptDef OPTIONS[] = {
-    { "preset",       'p', OPT_PRESET, 0,                          "Конфигурация", "загрузить пресет presets/<имя>.cfg" },
-    { "config",       'c', OPT_CONFIG, 0,                          "Конфигурация", "загрузить параметры из файла ключ = значение" },
+    { "preset",       'p', OPT_PRESET, 0,                          "Конфигурация", "загрузить пресет presets/<имя>.cfg", 0, 0 },
+    { "config",       'c', OPT_CONFIG, 0,                          "Конфигурация", "загрузить параметры из файла ключ = значение", 0, 0 },
 
-    { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения: .png, .bmp или .ppm" },
-    { "size",         's', OPT_SIZE,  OFF(width),                  "Вывод",  "размер кадра ШxВ, например 1280x720" },
-    { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth" },
-    { "dump-program",  0,  OPT_FLAG,  OFF(dump_program),           "Вывод",  "напечатать скомпилированную SDF-программу" },
-    { "quiet",        'q', OPT_FLAG,  OFF(quiet),                  "Вывод",  "минимум сообщений" },
-    { "no-color",      0,  OPT_FLAG,  OFF(no_color),               "Вывод",  "без цветного вывода (также переменная NO_COLOR)" },
+    { "output",       'o', OPT_STR,   OFF(output),                 "Вывод",  "файл изображения: .png, .bmp или .ppm", 0, 0 },
+    { "size",         's', OPT_SIZE,  OFF(width),                  "Вывод",  "размер кадра ШxВ, от 16x16 до 3840x2160", 0, 0 },
+    { "view",          0,  OPT_VIEW,  OFF(render.view),            "Вывод",  "shaded | steps | depth", 0, 0 },
+    { "dump-program",  0,  OPT_FLAG,  OFF(dump_program),           "Вывод",  "напечатать скомпилированную SDF-программу", 0, 0 },
+    { "quiet",        'q', OPT_FLAG,  OFF(quiet),                  "Вывод",  "минимум сообщений", 0, 0 },
+    { "no-color",      0,  OPT_FLAG,  OFF(no_color),               "Вывод",  "без цветного вывода (также переменная NO_COLOR)", 0, 0 },
 
-    { "floors",       'f', OPT_INT,   OFF(building.floors),        "Здание", "число этажей (1..60)" },
-    { "floor-height",  0,  OPT_FLOAT, OFF(building.floor_h),       "Здание", "высота этажа, м" },
-    { "house-width",   0,  OPT_FLOAT, OFF(building.width),         "Здание", "ширина фасада, м" },
-    { "house-depth",   0,  OPT_FLOAT, OFF(building.depth),         "Здание", "глубина здания, м" },
-    { "win-front",     0,  OPT_INT,   OFF(building.win_front),     "Здание", "окон на этаже по фасаду" },
-    { "win-side",      0,  OPT_INT,   OFF(building.win_side),      "Здание", "окон на этаже по торцу" },
-    { "win-width",     0,  OPT_FLOAT, OFF(building.win_w),         "Здание", "ширина окна, м" },
-    { "win-height",    0,  OPT_FLOAT, OFF(building.win_h),         "Здание", "высота окна, м" },
-    { "plinth",        0,  OPT_BOOL,  OFF(building.plinth),        "Здание", "цоколь (--no-plinth отключает)" },
-    { "roof",         'r', OPT_ROOF,  OFF(building.roof),          "Здание", "flat | gable | hip" },
-    { "roof-height",   0,  OPT_FLOAT, OFF(building.roof_h),        "Здание", "высота крыши, м" },
-    { "door",          0,  OPT_BOOL,  OFF(building.door),          "Здание", "вход с дверью (--no-door)" },
-    { "balconies",     0,  OPT_INT,   OFF(building.balcony_every), "Здание", "балконы через N этажей, 0 — нет" },
-    { "cornices",      0,  OPT_BOOL,  OFF(building.cornices),      "Здание", "межэтажные карнизы (--no-cornices)" },
-    { "columns",       0,  OPT_INT,   OFF(building.columns),       "Здание", "колонн у входа, 0 — без портика" },
+    { "floors",       'f', OPT_INT,   OFF(building.floors),        "Здание", "число этажей", 1, 40 },
+    { "floor-height",  0,  OPT_FLOAT, OFF(building.floor_h),       "Здание", "высота этажа, м", 2.5, 6 },
+    { "house-width",   0,  OPT_FLOAT, OFF(building.width),         "Здание", "ширина фасада, м", 4, 120 },
+    { "house-depth",   0,  OPT_FLOAT, OFF(building.depth),         "Здание", "глубина здания, м", 4, 120 },
+    { "win-front",     0,  OPT_INT,   OFF(building.win_front),     "Здание", "окон на этаже по фасаду", 0, 40 },
+    { "win-side",      0,  OPT_INT,   OFF(building.win_side),      "Здание", "окон на этаже по торцу", 0, 40 },
+    { "win-width",     0,  OPT_FLOAT, OFF(building.win_w),         "Здание", "ширина окна, м", 0.4, 4 },
+    { "win-height",    0,  OPT_FLOAT, OFF(building.win_h),         "Здание", "высота окна, м", 0.4, 5 },
+    { "plinth",        0,  OPT_BOOL,  OFF(building.plinth),        "Здание", "цоколь (--no-plinth отключает)", 0, 0 },
+    { "roof",         'r', OPT_ROOF,  OFF(building.roof),          "Здание", "flat | gable | hip", 0, 0 },
+    { "roof-height",   0,  OPT_FLOAT, OFF(building.roof_h),        "Здание", "высота крыши, м", 0.5, 20 },
+    { "door",          0,  OPT_BOOL,  OFF(building.door),          "Здание", "вход с дверью (--no-door)", 0, 0 },
+    { "balconies",     0,  OPT_INT,   OFF(building.balcony_every), "Здание", "балконы через N этажей, 0 — нет", 0, 40 },
+    { "cornices",      0,  OPT_BOOL,  OFF(building.cornices),      "Здание", "межэтажные карнизы (--no-cornices)", 0, 0 },
+    { "columns",       0,  OPT_INT,   OFF(building.columns),       "Здание", "колонн у входа, 0 — без портика", 0, 12 },
 
-    { "yaw",           0,  OPT_FLOAT, OFF(yaw),                    "Камера", "азимут, градусы" },
-    { "pitch",         0,  OPT_FLOAT, OFF(pitch),                  "Камера", "наклон, градусы" },
-    { "dist",          0,  OPT_FLOAT, OFF(dist),                   "Камера", "дистанция, м (0 — автоматически)" },
-    { "fov",           0,  OPT_FLOAT, OFF(fov),                    "Камера", "угол обзора по вертикали, градусы" },
+    { "yaw",           0,  OPT_FLOAT, OFF(yaw),                    "Камера", "азимут, градусы", -360, 360 },
+    { "pitch",         0,  OPT_FLOAT, OFF(pitch),                  "Камера", "наклон, градусы", -10, 85 },
+    { "dist",          0,  OPT_FLOAT, OFF(dist),                   "Камера", "дистанция, м; 0 — подобрать по размеру здания", 0, 1000 },
+    { "fov",           0,  OPT_FLOAT, OFF(fov),                    "Камера", "угол обзора по вертикали, градусы", 20, 100 },
 
-    { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр" },
-    { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования" },
-    { "shadows",       0,  OPT_BOOL,  OFF(render.shadows),         "Рендер", "мягкие тени (--no-shadows)" },
-    { "ao",            0,  OPT_BOOL,  OFF(render.ao),              "Рендер", "ambient occlusion (--no-ao)" },
-    { "fog",           0,  OPT_BOOL,  OFF(render.fog),             "Рендер", "воздушная перспектива (--no-fog)" },
-    { "aa",            0,  OPT_INT,   OFF(render.aa),              "Рендер", "сглаживание: N x N лучей на пиксель (1..4)" },
-    { "bound",         0,  OPT_BOOL,  OFF(building.bound),         "Рендер", "ограничивающий объём здания (--no-bound)" },
+    { "mode",         'm', OPT_MODE,  OFF(render.mode),            "Рендер", "simd | scalar — ASM-SIMD или C-скаляр", 0, 0 },
+    { "steps",         0,  OPT_INT,   OFF(render.max_steps),       "Рендер", "максимум шагов марширования", 32, 512 },
+    { "shadows",       0,  OPT_BOOL,  OFF(render.shadows),         "Рендер", "мягкие тени (--no-shadows)", 0, 0 },
+    { "ao",            0,  OPT_BOOL,  OFF(render.ao),              "Рендер", "ambient occlusion (--no-ao)", 0, 0 },
+    { "fog",           0,  OPT_BOOL,  OFF(render.fog),             "Рендер", "воздушная перспектива (--no-fog)", 0, 0 },
+    { "aa",            0,  OPT_INT,   OFF(render.aa),              "Рендер", "сглаживание: N x N лучей на пиксель", 1, 4 },
+    { "bound",         0,  OPT_BOOL,  OFF(building.bound),         "Рендер", "ограничивающий объём здания (--no-bound)", 0, 0 },
 
-    { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима" },
-    { "csv",           0,  OPT_STR,   OFF(csv),                    "Бенчмарк", "дописать результаты в CSV-файл" },
-    { "save-images",   0,  OPT_FLAG,  OFF(save_images),            "Бенчмарк", "сохранить кадры C, ASM и карту разницы" },
+    { "runs",          0,  OPT_INT,   OFF(runs),                   "Бенчмарк", "число прогонов каждого режима", 1, 64 },
+    { "csv",           0,  OPT_STR,   OFF(csv),                    "Бенчмарк", "дописать результаты в CSV-файл", 0, 0 },
+    { "save-images",   0,  OPT_FLAG,  OFF(save_images),            "Бенчмарк", "сохранить кадры C, ASM и карту разницы", 0, 0 },
 
-    { "frames",        0,  OPT_INT,   OFF(frames),                 "Анимация", "число кадров" },
-    { "anim",          0,  OPT_ANIM,  OFF(anim),                   "Анимация", "orbit — облёт, grow — рост по этажам с облётом" },
-    { "fps",           0,  OPT_INT,   OFF(fps),                    "Анимация", "частота кадров для подсказки ffmpeg" },
+    { "frames",        0,  OPT_INT,   OFF(frames),                 "Анимация", "число кадров", 1, 10000 },
+    { "anim",          0,  OPT_ANIM,  OFF(anim),                   "Анимация", "orbit — облёт, grow — рост по этажам с облётом", 0, 0 },
+    { "fps",           0,  OPT_INT,   OFF(fps),                    "Анимация", "частота кадров для подсказки ffmpeg", 1, 120 },
 };
 
 void app_config_defaults(AppConfig *cfg)
@@ -129,6 +135,17 @@ static bool parse_bool(const char *v, bool *out)
     return false;
 }
 
+static bool out_of_range(const OptDef *o, double x, char *err, size_t err_len)
+{
+    if (o->min == 0.0 && o->max == 0.0)
+        return false;
+    if (x >= o->min && x <= o->max)
+        return false;
+    snprintf(err, err_len, "--%s %g: вне допустимого диапазона %g…%g, кадр с таким значением не строится",
+             o->name, x, o->min, o->max);
+    return true;
+}
+
 static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err, size_t err_len)
 {
     void *field = (char *)cfg + o->offset;
@@ -139,13 +156,17 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         long x = strtol(v, &end, 10);
         if (errno || end == v || *end)
             goto bad;
+        if (out_of_range(o, (double)x, err, err_len))
+            return false;
         *(int *)field = (int)x;
         return true;
     }
     case OPT_FLOAT: {
         float x = strtof(v, &end);
-        if (errno || end == v || *end)
+        if (errno || end == v || *end || x != x)
             goto bad;
+        if (out_of_range(o, (double)x, err, err_len))
+            return false;
         *(float *)field = x;
         return true;
     }
@@ -160,8 +181,13 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
     case OPT_SIZE: {
         int w, h;
         char tail;
-        if (sscanf(v, "%dx%d%c", &w, &h, &tail) != 2 || w < 8 || h < 8 || w > 8192 || h > 8192)
+        if (sscanf(v, "%dx%d%c", &w, &h, &tail) != 2)
             goto bad;
+        if (w < SIZE_MIN || h < SIZE_MIN || w > SIZE_MAX_W || h > SIZE_MAX_H) {
+            snprintf(err, err_len, "--size %dx%d: допустимо от %dx%d до %dx%d, кадр большего размера не помещается в память рендера",
+                     w, h, SIZE_MIN, SIZE_MIN, SIZE_MAX_W, SIZE_MAX_H);
+            return false;
+        }
         cfg->width = w;
         cfg->height = h;
         return true;
@@ -323,7 +349,10 @@ void args_print_help(FILE *out)
             snprintf(left, sizeof(left), "-%c, --%s", o->short_name, o->name);
         else
             snprintf(left, sizeof(left), "    --%s", o->name);
-        fprintf(out, "  %-24s %s\n", left, o->help);
+        if (o->min != 0.0 || o->max != 0.0)
+            fprintf(out, "  %-24s %s [%g…%g]\n", left, o->help, o->min, o->max);
+        else
+            fprintf(out, "  %-24s %s\n", left, o->help);
     }
     fprintf(out, "\nПример:\n  sdfr render --floors 9 --roof hip --balconies 3 -o house.png\n"
                  "  sdfr render --preset stalinka --yaw -20 -o stalinka.png\n"

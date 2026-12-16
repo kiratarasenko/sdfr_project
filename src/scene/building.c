@@ -11,6 +11,7 @@
 #define DOOR_H      2.50f
 #define CANOPY_D    1.10f
 #define COLUMN_STEP 1.20f
+#define MAX_SLENDERNESS 6.0f
 
 void building_defaults(BuildingParams *bp)
 {
@@ -45,23 +46,43 @@ const char *roof_name(RoofType r)
 bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
 {
 #define CHECK(cond, ...) do { if (!(cond)) { snprintf(err, err_len, __VA_ARGS__); return false; } } while (0)
-    CHECK(bp->floors >= 1 && bp->floors <= 60, "этажей должно быть от 1 до 60");
+    CHECK(bp->floors >= 1 && bp->floors <= 40, "этажей должно быть от 1 до 40");
     CHECK(bp->floor_h >= 2.5f && bp->floor_h <= 6.0f, "высота этажа должна быть от 2.5 до 6 м");
     CHECK(bp->width >= 4.0f && bp->width <= 120.0f, "ширина здания должна быть от 4 до 120 м");
     CHECK(bp->depth >= 4.0f && bp->depth <= 120.0f, "глубина здания должна быть от 4 до 120 м");
     CHECK(bp->win_front >= 0 && bp->win_front <= 40, "окон по фасаду должно быть от 0 до 40");
     CHECK(bp->win_side >= 0 && bp->win_side <= 40, "окон по торцу должно быть от 0 до 40");
-    CHECK(bp->win_w >= 0.4f && bp->win_h >= 0.4f, "окно слишком маленькое");
-    CHECK(bp->win_h <= bp->floor_h - 0.9f, "окно не помещается по высоте этажа");
+    CHECK(bp->win_w >= 0.4f && bp->win_w <= 4.0f, "ширина окна должна быть от 0.4 до 4 м");
+    CHECK(bp->win_h >= 0.4f, "высота окна должна быть не меньше 0.4 м");
+    CHECK(bp->win_h <= bp->floor_h - 0.9f,
+          "окно высотой %.2f м не помещается в этаж %.2f м: над и под окном нужно 0.9 м стены",
+          (double)bp->win_h, (double)bp->floor_h);
     if (bp->win_front > 0)
         CHECK(bp->win_w <= bp->width / (float)bp->win_front - 0.3f,
-              "окна по фасаду не помещаются: уменьшите их число или ширину");
+              "%d окон шириной %.2f м не помещаются на фасаде %.1f м: соседние окна сливаются",
+              bp->win_front, (double)bp->win_w, (double)bp->width);
     if (bp->win_side > 0)
         CHECK(bp->win_w <= bp->depth / (float)bp->win_side - 0.3f,
-              "окна по торцу не помещаются: уменьшите их число или ширину");
+              "%d окон шириной %.2f м не помещаются на торце %.1f м: соседние окна сливаются",
+              bp->win_side, (double)bp->win_w, (double)bp->depth);
     CHECK(bp->roof_h >= 0.5f && bp->roof_h <= 20.0f, "высота крыши должна быть от 0.5 до 20 м");
-    CHECK(bp->balcony_every >= 0, "шаг балконов не может быть отрицательным");
+    if (bp->roof != ROOF_FLAT)
+        CHECK(bp->roof_h <= bp->depth,
+              "крыша высотой %.1f м при глубине %.1f м получается иглой: высота крыши не должна превышать глубину",
+              (double)bp->roof_h, (double)bp->depth);
+    CHECK(bp->balcony_every >= 0 && bp->balcony_every <= 40, "шаг балконов должен быть от 0 до 40");
     CHECK(bp->columns >= 0 && bp->columns <= 12, "колонн должно быть от 0 до 12");
+    if (bp->door && bp->columns > 0) {
+        float portico = (float)(bp->columns - 1) * COLUMN_STEP + 1.2f;
+        CHECK(portico <= bp->width,
+              "портик из %d колонн шириной %.1f м не помещается на фасаде %.1f м",
+              bp->columns, (double)portico, (double)bp->width);
+    }
+    float h = building_total_height(bp);
+    float side = minf(bp->width, bp->depth);
+    CHECK(h <= MAX_SLENDERNESS * side,
+          "здание высотой %.1f м при меньшей стороне %.1f м слишком узкое: высота не должна превышать %.0f × меньшую сторону (%.1f м)",
+          (double)h, (double)side, (double)MAX_SLENDERNESS, (double)(MAX_SLENDERNESS * side));
 #undef CHECK
     return true;
 }

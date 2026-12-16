@@ -13,6 +13,7 @@ void render_defaults(RenderSettings *s)
     s->shadows = true;
     s->ao = true;
     s->fog = true;
+    s->fog_density = 0.0025f;
     s->aa = 1;
     s->progress = NULL;
     s->progress_user = NULL;
@@ -41,7 +42,7 @@ static Vec3 pixel_color(const HitInfo *h, Vec3 rd, const RenderSettings *s)
         if (!h->hit)
             return shade_sky(rd);
         Vec3 c = shade_hit(h, rd);
-        return s->fog ? shade_fog(c, rd, h->t) : c;
+        return s->fog ? shade_fog(c, rd, h->t, s->fog_density) : c;
     }
 }
 

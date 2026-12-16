@@ -66,6 +66,8 @@ static void viewer_render(Viewer *v)
     }
     Camera cam;
     float aspect = (float)v->fb.width / (float)v->fb.height;
+    v->dist = clampf(v->dist, app_building_radius(app) * 1.05f, 4.0f * app_auto_dist(app));
+    app_fit_view(app, v->dist);
     float h = building_total_height(&app->cfg.building);
     camera_orbit(&cam, v3(0, h * 0.45f, 0), v->dist, v->yaw, v->pitch, app->cfg.fov, aspect);
 

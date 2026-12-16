@@ -24,7 +24,7 @@ DEP     := $(OBJ:.o=.d)
 
 SANITIZE := -O1 -g -march=native -fno-omit-frame-pointer -fsanitize=address,undefined
 
-.PHONY: all clean run check bench video debug help
+.PHONY: all clean run check test bench video debug help
 
 all: $(TARGET)
 
@@ -45,6 +45,9 @@ run: $(TARGET)
 check: $(TARGET)
 	./$(TARGET) check
 
+test: $(TARGET)
+	tests/limits.sh
+
 bench: $(TARGET)
 	./$(TARGET) bench --runs 7 --csv bench.csv
 
@@ -61,6 +64,7 @@ help:
 	@echo "make SDL=1      — сборка с окном SDL2 (команда sdfr view)"
 	@echo "make debug      — сборка с AddressSanitizer и UBSan"
 	@echo "make check      — самопроверка ASM против C"
+	@echo "make test       — проверка границ параметров (tests/limits.sh)"
 	@echo "make bench      — бенчмарк, результаты дописываются в bench.csv"
 	@echo "make video      — 150 кадров роста здания и demo.mp4 (нужен ffmpeg)"
 	@echo "make clean      — удалить build/ и sdfr"
