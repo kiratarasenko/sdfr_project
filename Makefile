@@ -24,7 +24,7 @@ DEP     := $(OBJ:.o=.d)
 
 SANITIZE := -O1 -g -march=native -fno-omit-frame-pointer -fsanitize=address,undefined
 
-.PHONY: all clean run check test bench video debug help
+.PHONY: all clean run check test bench gallery video debug help
 
 all: $(TARGET)
 
@@ -51,6 +51,9 @@ test: $(TARGET)
 bench: $(TARGET)
 	./$(TARGET) bench --runs 7 --csv bench.csv
 
+gallery: $(TARGET)
+	examples/gallery.sh
+
 video: $(TARGET)
 	./$(TARGET) anim --anim grow --frames 150 -s 1280x720 -o frames/frame_%04d.png
 	ffmpeg -y -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p demo.mp4
@@ -66,6 +69,7 @@ help:
 	@echo "make check      — самопроверка ASM против C"
 	@echo "make test       — проверка границ параметров (tests/limits.sh)"
 	@echo "make bench      — бенчмарк, результаты дописываются в bench.csv"
+	@echo "make gallery    — примеры сцен и крайние значения в gallery/"
 	@echo "make video      — 150 кадров роста здания и demo.mp4 (нужен ffmpeg)"
 	@echo "make clean      — удалить build/ и sdfr"
 

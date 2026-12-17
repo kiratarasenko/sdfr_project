@@ -8,4 +8,5 @@ sdfr
 !docs/img/*.png
 *.csv
 frames/
+gallery/
 *.mp4
