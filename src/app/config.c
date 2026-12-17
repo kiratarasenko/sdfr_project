@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "mem/arena.h"
 
@@ -42,6 +43,13 @@ bool config_load(AppConfig *cfg, const char *path, char *err, size_t err_len)
         return false;
     }
 
+    struct stat st;
+    if (fstat(fileno(f), &st) == 0 && S_ISDIR(st.st_mode)) {
+        fclose(f);
+        snprintf(err, err_len, "'%s' — каталог, а не файл параметров", path);
+        return false;
+    }
+
     char line[LINE_MAX_LEN];
     int lineno = 0;
     bool ok = true;
@@ -67,6 +75,10 @@ bool config_load(AppConfig *cfg, const char *path, char *err, size_t err_len)
             snprintf(err, err_len, "%s:%d: %s", path, lineno, sub);
             ok = false;
         }
+    }
+    if (ok && ferror(f)) {
+        snprintf(err, err_len, "ошибка чтения файла параметров '%s'", path);
+        ok = false;
     }
     fclose(f);
     return ok;

@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "app/console.h"
+#include "core/text.h"
 #include "io/image.h"
 #include "mem/mem_stats.h"
 #include "render/render.h"
@@ -34,7 +35,10 @@ static void print_params(const App *app)
     con_kv("кадр", "%dx%d, сглаживание %dx%d", app->fb.width, app->fb.height, cfg->render.aa, cfg->render.aa);
     con_kv("тени / AO / туман", "%s / %s / %s", yes_no(cfg->render.shadows), yes_no(cfg->render.ao),
            yes_no(cfg->render.fog));
-    con_kv("SDF-программа", "%u инструкций, %zu узлов сцены", app->prog.count, scene_count(app->scene.root));
+    size_t nodes = scene_count(app->scene.root);
+    con_kv("SDF-программа", "%u %s, %zu %s сцены", app->prog.count,
+           plural_ru(app->prog.count, "инструкция", "инструкции", "инструкций"),
+           nodes, plural_ru((long)nodes, "узел", "узла", "узлов"));
 }
 
 int cmd_render(App *app)

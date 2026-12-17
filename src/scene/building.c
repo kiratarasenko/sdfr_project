@@ -1,5 +1,6 @@
 #include "scene/building.h"
 #include "scene/material.h"
+#include "core/text.h"
 
 #include <stdio.h>
 
@@ -59,12 +60,14 @@ bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
           (double)bp->win_h, (double)bp->floor_h);
     if (bp->win_front > 0)
         CHECK(bp->win_w <= bp->width / (float)bp->win_front - 0.3f,
-              "%d окон шириной %.2f м не помещаются на фасаде %.1f м: соседние окна сливаются",
-              bp->win_front, (double)bp->win_w, (double)bp->width);
+              "%d %s шириной %.2f м не %s на фасаде %.1f м: соседние окна сливаются",
+              bp->win_front, plural_ru(bp->win_front, "окно", "окна", "окон"), (double)bp->win_w,
+              plural_ru(bp->win_front, "помещается", "помещаются", "помещаются"), (double)bp->width);
     if (bp->win_side > 0)
         CHECK(bp->win_w <= bp->depth / (float)bp->win_side - 0.3f,
-              "%d окон шириной %.2f м не помещаются на торце %.1f м: соседние окна сливаются",
-              bp->win_side, (double)bp->win_w, (double)bp->depth);
+              "%d %s шириной %.2f м не %s на торце %.1f м: соседние окна сливаются",
+              bp->win_side, plural_ru(bp->win_side, "окно", "окна", "окон"), (double)bp->win_w,
+              plural_ru(bp->win_side, "помещается", "помещаются", "помещаются"), (double)bp->depth);
     CHECK(bp->roof_h >= 0.5f && bp->roof_h <= 20.0f, "высота крыши должна быть от 0.5 до 20 м");
     if (bp->roof != ROOF_FLAT)
         CHECK(bp->roof_h <= bp->depth,
@@ -75,8 +78,9 @@ bool building_validate(const BuildingParams *bp, char *err, size_t err_len)
     if (bp->door && bp->columns > 0) {
         float portico = (float)(bp->columns - 1) * COLUMN_STEP + 1.2f;
         CHECK(portico <= bp->width,
-              "портик из %d колонн шириной %.1f м не помещается на фасаде %.1f м",
-              bp->columns, (double)portico, (double)bp->width);
+              "портик из %d %s шириной %.1f м не помещается на фасаде %.1f м",
+              bp->columns, plural_ru(bp->columns, "колонны", "колонн", "колонн"),
+              (double)portico, (double)bp->width);
     }
     float h = building_total_height(bp);
     float side = minf(bp->width, bp->depth);

@@ -135,14 +135,14 @@ static bool parse_bool(const char *v, bool *out)
     return false;
 }
 
-static bool out_of_range(const OptDef *o, double x, char *err, size_t err_len)
+static bool out_of_range(const OptDef *o, double x, const char *text, char *err, size_t err_len)
 {
     if (o->min == 0.0 && o->max == 0.0)
         return false;
     if (x >= o->min && x <= o->max)
         return false;
-    snprintf(err, err_len, "--%s %g: вне допустимого диапазона %g…%g, кадр с таким значением не строится",
-             o->name, x, o->min, o->max);
+    snprintf(err, err_len, "--%s %s: вне допустимого диапазона %g…%g, кадр с таким значением не строится",
+             o->name, text, o->min, o->max);
     return true;
 }
 
@@ -156,7 +156,7 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         long x = strtol(v, &end, 10);
         if (errno || end == v || *end)
             goto bad;
-        if (out_of_range(o, (double)x, err, err_len))
+        if (out_of_range(o, (double)x, v, err, err_len))
             return false;
         *(int *)field = (int)x;
         return true;
@@ -165,7 +165,7 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         float x = strtof(v, &end);
         if (errno || end == v || *end || x != x)
             goto bad;
-        if (out_of_range(o, (double)x, err, err_len))
+        if (out_of_range(o, (double)x, v, err, err_len))
             return false;
         *(float *)field = x;
         return true;
@@ -184,8 +184,10 @@ static bool set_value(AppConfig *cfg, const OptDef *o, const char *v, char *err,
         if (sscanf(v, "%dx%d%c", &w, &h, &tail) != 2)
             goto bad;
         if (w < SIZE_MIN || h < SIZE_MIN || w > SIZE_MAX_W || h > SIZE_MAX_H) {
-            snprintf(err, err_len, "--size %dx%d: допустимо от %dx%d до %dx%d, кадр большего размера не помещается в память рендера",
-                     w, h, SIZE_MIN, SIZE_MIN, SIZE_MAX_W, SIZE_MAX_H);
+            snprintf(err, err_len, "--size %s: допустимо от %dx%d до %dx%d, %s",
+                     v, SIZE_MIN, SIZE_MIN, SIZE_MAX_W, SIZE_MAX_H,
+                     (w < SIZE_MIN || h < SIZE_MIN) ? "в таком маленьком кадре здание не разглядеть"
+                                                    : "кадр большего размера не помещается в память рендера");
             return false;
         }
         cfg->width = w;

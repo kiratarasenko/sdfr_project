@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -165,16 +166,23 @@ static Timing bench_mode(App *app, RenderMode mode, Framebuffer *fb, const Camer
     return summarize(times, runs);
 }
 
-static void append_csv(const App *app, const char *cpu, const MicroResult *m,
+static void csv_check_writable(const char *path)
+{
+    FILE *f = fopen(path, "a");
+    if (!f)
+        die("не удалось открыть %s для записи результатов бенчмарка", path);
+    fclose(f);
+}
+
+static bool append_csv(const App *app, const char *cpu, const MicroResult *m,
                        const Timing *ts, const Timing *tv, const ImageDiff *diff)
 {
     const char *path = app->cfg.csv;
-    bool fresh = access(path, F_OK) != 0;
+    struct stat st;
+    bool fresh = stat(path, &st) != 0 || st.st_size == 0;
     FILE *f = fopen(path, "a");
-    if (!f) {
-        fprintf(stderr, "не удалось открыть %s\n", path);
-        return;
-    }
+    if (!f)
+        return false;
     if (fresh)
         fprintf(f, "date,cpu,width,height,floors,roof,instructions,runs,"
                    "scalar_median_ms,simd_median_ms,frame_speedup,"
@@ -187,7 +195,7 @@ static void append_csv(const App *app, const char *cpu, const MicroResult *m,
             roof_name(app->cfg.building.roof), app->prog.count, app->cfg.runs,
             ts->median * 1e3, tv->median * 1e3, ts->median / tv->median,
             m->ns_scalar, m->ns_simd, m->ns_scalar / m->ns_simd, diff->max_diff, diff->psnr);
-    fclose(f);
+    return fclose(f) == 0;
 }
 
 int cmd_bench(App *app)
@@ -197,6 +205,8 @@ int cmd_bench(App *app)
         die("для бенчмарка нужен процессор с AVX2 и FMA");
     if (cfg->runs < 1 || cfg->runs > MAX_RUNS)
         die("число прогонов должно быть от 1 до %d", MAX_RUNS);
+    if (cfg->csv)
+        csv_check_writable(cfg->csv);
 
     app_build_scene(app);
     char cpu[128];
@@ -205,8 +215,9 @@ int cmd_bench(App *app)
     con_banner("бенчмарк: C-скаляр против ASM-SIMD");
     printf("  процессор:   %s\n", cpu);
     printf("  кадр:        %dx%d, прогонов: %d\n", app->fb.width, app->fb.height, cfg->runs);
-    printf("  сцена:       %d эт., крыша %s, %u инструкций SDF\n\n",
-           cfg->building.floors, roof_name(cfg->building.roof), app->prog.count);
+    printf("  сцена:       %d эт., крыша %s, %u %s SDF\n\n",
+           cfg->building.floors, roof_name(cfg->building.roof), app->prog.count,
+           plural_ru(app->prog.count, "инструкция", "инструкции", "инструкций"));
 
     MicroResult m = micro_bench(app);
     printf("%s1) Вычисление поля расстояний (%d случайных точек):%s\n", con_bold(), MICRO_POINTS, con_reset());
@@ -261,7 +272,8 @@ int cmd_bench(App *app)
         printf("\nизображения: bench_scalar.png, bench_simd.png, bench_diff.png (разница x16)\n");
     }
     if (cfg->csv) {
-        append_csv(app, cpu, &m, &ts, &tv, &diff);
+        if (!append_csv(app, cpu, &m, &ts, &tv, &diff))
+            die("не удалось записать результаты в %s", cfg->csv);
         printf("результаты добавлены в %s\n", cfg->csv);
     }
     return 0;

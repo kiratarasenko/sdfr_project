@@ -18,7 +18,7 @@ static bool valid_pattern(const char *p)
     const char *c = pct + 1;
     while (*c >= '0' && *c <= '9')
         c++;
-    return *c == 'd';
+    return *c == 'd' && c - (pct + 1) <= 2;
 }
 
 static bool make_dirs(const char *pattern)
@@ -47,7 +47,8 @@ int cmd_anim(App *app)
     if (!strchr(pattern, '%'))
         pattern = "frames/frame_%04d.png";
     if (!valid_pattern(pattern))
-        die("шаблон имени кадров должен содержать ровно один %%d, например frames/frame_%%04d.png");
+        die("шаблон имени кадров должен содержать ровно один %%d (ширина номера не больше 99), "
+            "например frames/frame_%%04d.png");
     if (!image_format_supported(pattern))
         die("формат кадров не поддерживается (png, bmp, ppm)");
     if (cfg->frames < 1 || cfg->frames > 10000)

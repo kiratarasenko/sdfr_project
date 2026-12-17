@@ -46,13 +46,13 @@ check: $(TARGET)
 	./$(TARGET) check
 
 test: $(TARGET)
-	tests/limits.sh
+	bash tests/limits.sh
 
 bench: $(TARGET)
 	./$(TARGET) bench --runs 7 --csv bench.csv
 
 gallery: $(TARGET)
-	examples/gallery.sh
+	bash examples/gallery.sh
 
 video: $(TARGET)
 	./$(TARGET) anim --anim grow --frames 150 -s 1280x720 -o frames/frame_%04d.png

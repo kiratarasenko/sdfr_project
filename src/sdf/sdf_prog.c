@@ -1,5 +1,6 @@
 #include "sdf/sdf_prog.h"
 #include "sdf/sdf_prim.h"
+#include "core/text.h"
 
 #include <string.h>
 
@@ -281,8 +282,9 @@ const char *sdf_op_name(uint32_t op)
 
 void sdf_prog_dump(const SdfProgram *prog, FILE *out)
 {
-    fprintf(out, "SDF-программа: %u инструкций, глубина стека %u, стек точек %u\n",
-            prog->count, prog->max_depth, prog->max_pdepth);
+    fprintf(out, "SDF-программа: %u %s, глубина стека %u, стек точек %u\n",
+            prog->count, plural_ru(prog->count, "инструкция", "инструкции", "инструкций"),
+            prog->max_depth, prog->max_pdepth);
     for (uint32_t i = 0; i < prog->count; i++) {
         const SdfInstr *in = &prog->code[i];
         fprintf(out, "%4u  %-10s m=%-2u", i, sdf_op_name(in->op), in->mat);
