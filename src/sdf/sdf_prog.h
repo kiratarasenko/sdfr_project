@@ -41,7 +41,7 @@ typedef struct SdfInstr {
     float    a[6];
 } SdfInstr;
 
-_Static_assert(sizeof(SdfInstr) == 32, "SdfInstr должен занимать 32 байта (см. asm/sdf8.asm)");
+_Static_assert(sizeof(SdfInstr) == 32, "SdfInstr должен занимать 32 байта (см. src/asm/sdf8.asm)");
 
 typedef struct SdfProgram {
     SdfInstr *code;

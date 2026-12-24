@@ -18,7 +18,7 @@ TARGET  := sdfr
 BUILD   := build
 
 SRC     := $(wildcard src/*.c src/*/*.c)
-ASM     := $(wildcard asm/*.asm)
+ASM     := $(wildcard src/asm/*.asm)
 OBJ     := $(patsubst %.c,$(BUILD)/%.o,$(SRC)) $(patsubst %.asm,$(BUILD)/%.o,$(ASM))
 DEP     := $(OBJ:.o=.d)
 
